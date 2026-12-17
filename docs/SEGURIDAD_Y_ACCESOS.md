@@ -3,7 +3,7 @@
 ## Evidencia en el código
 
 - No hay autenticación, sesiones, tokens ni middleware de autorización.
-- `CORS(app)` permite CORS globalmente sin orígenes restringidos.
+- CORS está limitado a `CORS_ALLOWED_ORIGINS`; para producción debe configurarse con el origen exacto del frontend (`https://ogpl.unmsm.edu.pe`). Si frontend y API son same-origin, no se necesitan cabeceras CORS.
 - El backend escucha explícitamente en `127.0.0.1:5000`.
 - La configuración usa credenciales PostgreSQL desde `.env`.
 - Los endpoints pueden crear, corregir, eliminar cargas y reiniciar la base; el código no muestra controles de rol.

@@ -1,9 +1,11 @@
-from flask import Blueprint, jsonify, request
+import hashlib
 import io
+from datetime import date, datetime
+
+import pandas as pd
+from flask import Blueprint, jsonify, request
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import joinedload, selectinload
-import hashlib
-import pandas as pd
 
 from extensions import db
 from models.estudiantes import (
@@ -778,12 +780,42 @@ def convertir_fecha(valor):
     if pd.isna(valor):
         return None
 
-    ts = pd.to_datetime(valor, dayfirst=True, errors="coerce")
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
 
-    if pd.isna(ts):
+    if not isinstance(valor, str):
+        return valor
+
+    texto = valor.strip()
+    if not texto:
         return None
 
-    return ts.date()
+    try:
+        return datetime.fromisoformat(
+            texto.replace("Z", "+00:00")
+        ).date()
+    except ValueError:
+        pass
+
+    formatos = (
+        "%Y/%m/%d",
+        "%Y.%m.%d",
+        "%d/%m/%Y",
+        "%d-%m-%Y",
+        "%d.%m.%Y",
+        "%m/%d/%Y",
+        "%m-%d-%Y",
+        "%m.%d.%Y",
+    )
+    for formato in formatos:
+        try:
+            return datetime.strptime(texto, formato).date()
+        except ValueError:
+            continue
+
+    return texto
 
 
 def convertir_none(valor):
@@ -1053,6 +1085,32 @@ def normalizar_colegios_automaticamente(df):
 # ANÁLISIS DE CALIDAD DE DATOS
 # ----------------------------------------------------------------------
 
+def _validar_fechas(df):
+    errores = []
+    for columna, especificacion in ESPECIFICACION_COLUMNAS.items():
+        if especificacion["tipo"] != "fecha" or columna not in df.columns:
+            continue
+
+        for indice, valor in df[columna].items():
+            if valor is None or pd.isna(valor) or isinstance(valor, date):
+                continue
+
+            errores.append({
+                "fila_excel": int(indice) + 2,
+                "campo": columna,
+                "valor_actual": str(valor),
+                "tipo": "CRÍTICO",
+                "mensaje": "La fecha no tiene un formato reconocido.",
+                "sugerencia": (
+                    "Usar DD/MM/AAAA o AAAA-MM-DD y verificar "
+                    "que el día y el mes sean válidos."
+                ),
+                "accion": "CORREGIR",
+            })
+
+    return errores
+
+
 def analizar_calidad_datos(df):
     """
     Analiza el DataFrame y devuelve un reporte de inconsistencias.
@@ -1157,6 +1215,8 @@ def analizar_calidad_datos(df):
                 "sugerencia": "Completar el campo.",
                 "accion": "CORREGIR"
             })
+
+    reporte.extend(_validar_fechas(df))
 
     # ==============================================================
     # 4. LONGITUDES MÁXIMAS

@@ -12,8 +12,17 @@ from models.historial_cargas import HistorialCarga
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Permite que el frontend se comunique con Flask
-CORS(app)
+# Permite solo los orígenes frontend configurados.
+CORS(
+    app,
+    resources={
+        r"/*": {
+            "origins": Config.CORS_ALLOWED_ORIGINS,
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            "allow_headers": ["Content-Type"],
+        }
+    },
+)
 
 # Conexión de SQLAlchemy con PostgreSQL
 db.init_app(app)
@@ -65,5 +74,5 @@ if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=True
+        debug=False
     )

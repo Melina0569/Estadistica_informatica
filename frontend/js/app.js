@@ -94,9 +94,12 @@ async function cargarComponente(id, ruta) {
 }
 
 function marcarNavActivo() {
-  const actual = location.pathname;
+  const prefijo = window.DATAUNMSM_BASE_PATH || "";
+  const actual = location.pathname.startsWith(`${prefijo}/`)
+    ? location.pathname.slice(prefijo.length)
+    : location.pathname;
   document.querySelectorAll(".nav-link").forEach(a => {
-    const ruta = a.dataset.path;
+    const ruta = `/${a.dataset.path.replace(/^\/+/, "")}`;
     const activo = ruta.endsWith("/")
       ? actual.startsWith(ruta)
       : actual === ruta || (ruta === "/index.html" && actual === "/");
@@ -244,7 +247,7 @@ function filaArchivo(a) {
     : `
       <a
         class="action-btn"
-        href="/frontend/paginas/consultas/index.html?carga=${encodeURIComponent(a.id)}"
+        href="frontend/paginas/consultas/index.html?carga=${encodeURIComponent(a.id)}"
       >
         ${b.accion}
         <span class="material-symbols-outlined text-sm">
@@ -370,13 +373,22 @@ async function eliminarCarga(id, nombre) {
         Eliminando...
       `;
     }
-    await API.eliminarCarga(id);
+    const resultado = await API.eliminarCarga(id);
     detenerProgreso();
     actualizarProgreso(100);
     barra.classList.add("is-complete");
-    detalle.textContent = "La carga fue revertida correctamente.";
+    const advertencias = resultado.advertencias || [];
+    detalle.textContent = advertencias.length
+      ? "Carga eliminada; se conservaron registros relacionados."
+      : "La carga fue revertida correctamente.";
     await cargarDashboard();
     await new Promise((resolve) => window.setTimeout(resolve, 800));
+    if (advertencias.length) {
+      window.alert(
+        "La carga se eliminó, pero algunos registros se conservaron:\n\n" +
+        advertencias.join("\n")
+      );
+    }
   } catch (error) {
     detenerProgreso();
     progreso.hidden = true;
@@ -439,7 +451,7 @@ function pintarTabla(lista) {
   const tbody = $("files-tbody");
   if (!lista.length) {
     tbody.innerHTML = `<tr><td colspan="7" class="empty-state">
-      ${archivos.length ? "Ningún archivo coincide con el filtro." : 'Aún no hay planillas cargadas. <a href="/frontend/paginas/carga/index.html">Cargar un archivo Excel</a>'}
+      ${archivos.length ? "Ningún archivo coincide con el filtro." : 'Aún no hay planillas cargadas. <a href="frontend/paginas/carga/index.html">Cargar un archivo Excel</a>'}
     </td></tr>`;
   } else {
     tbody.innerHTML = lista.map(filaArchivo).join("");
@@ -501,15 +513,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     await Promise.all([
         cargarComponente(
             "sidebar",
-            "/frontend/components/sidebar.html"
+            "frontend/components/sidebar.html"
         ),
         cargarComponente(
             "header",
-            "/frontend/components/header.html"
+            "frontend/components/header.html"
         ),
         cargarComponente(
             "footer",
-            "/frontend/components/footer.html"
+            "frontend/components/footer.html"
         )
     ]);
 

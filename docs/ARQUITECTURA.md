@@ -5,13 +5,13 @@
 ```mermaid
 flowchart LR
   U[Usuario / navegador] --> F[Frontend HTML CSS JavaScript]
-  F -->|HTTP fetch| A[Flask API 127.0.0.1:5000]
+  F -->|HTTP fetch| A[Flask API]
   A --> ORM[Flask-SQLAlchemy / SQLAlchemy]
   ORM --> DB[(PostgreSQL)]
   A --> XLSX[Excel mediante pandas/openpyxl]
 ```
 
-El frontend define la URL base en `frontend/js/api.js` y utiliza `fetch`. Flask habilita CORS globalmente mediante `CORS(app)`. SQLAlchemy construye la URL PostgreSQL desde variables de entorno.
+El frontend define la URL base según el host en `frontend/js/api.js` y utiliza `fetch`. Flask limita CORS a los orígenes de `CORS_ALLOWED_ORIGINS`; si frontend y API comparten origen, el navegador no requiere CORS. SQLAlchemy construye la URL PostgreSQL desde variables de entorno.
 
 ## Capas y flujo
 
@@ -47,9 +47,9 @@ Los archivos de rutas `docentes.py`, `egresados.py`, `titulados.py` y `administr
 
 - **Autenticación y autorización:** No se identificó una capa de autenticación o autorización en el código revisado. Se requiere verificar este aspecto antes del despliegue en producción.
 
-- **CORS:** La aplicación habilita CORS globalmente mediante `CORS(app)`. Para producción se recomienda restringir los orígenes autorizados.
+- **CORS:** La aplicación permite solo los orígenes de `CORS_ALLOWED_ORIGINS`; para producción se configura `https://ogpl.unmsm.edu.pe`. La aplicación debe servirse detrás de HTTPS y un proxy que reenvíe `/dataunmsm/` a Flask, quitando el prefijo.
 
-- **URL del backend:** El frontend utiliza una dirección local (`127.0.0.1:5000`) definida en `frontend/js/api.js`. Para despliegues se deberá configurar la dirección correspondiente al servidor.
+- **URL del backend:** El frontend utiliza `https://ogpl.unmsm.edu.pe/dataunmsm`, definida en `frontend/js/api.js`. Para desarrollo local, se puede usar `http://127.0.0.1:5000`.
 
 - **Inicialización de la base de datos:** Durante el arranque se ejecutan operaciones de creación o modificación del esquema. Se recomienda evaluar el uso de migraciones controladas mediante Flask-Migrate/Alembic.
 

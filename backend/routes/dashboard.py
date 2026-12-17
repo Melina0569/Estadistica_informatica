@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from io import BytesIO
 import traceback
 
@@ -7,7 +7,7 @@ import pandas as pd
 from flask import Blueprint, jsonify, request, send_file
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
-from sqlalchemy import func, or_, text
+from sqlalchemy import Numeric, func, or_, text
 
 from extensions import db
 from models.historial_cargas import HistorialCarga, HistorialCargaCambio
@@ -374,6 +374,43 @@ def _snapshot_modelo(instancia):
     }
 
 
+def _snapshots_iguales(actual, esperado, modelo):
+    for columna in modelo.__table__.columns:
+        nombre = columna.name
+        if nombre not in esperado:
+            return False
+
+        valor_actual = actual.get(nombre)
+        valor_esperado = esperado[nombre]
+        if isinstance(columna.type, Numeric):
+            if valor_actual is None or valor_esperado is None:
+                if valor_actual is not valor_esperado:
+                    return False
+                continue
+
+            try:
+                valor_actual = Decimal(str(valor_actual))
+                valor_esperado = Decimal(str(valor_esperado))
+                escala = columna.type.scale
+                if escala is not None:
+                    quantum = Decimal(1).scaleb(-escala)
+                    valor_actual = valor_actual.quantize(
+                        quantum,
+                        rounding=ROUND_HALF_UP,
+                    )
+                    valor_esperado = valor_esperado.quantize(
+                        quantum,
+                        rounding=ROUND_HALF_UP,
+                    )
+            except (InvalidOperation, TypeError, ValueError):
+                return False
+
+        if valor_actual != valor_esperado:
+            return False
+
+    return True
+
+
 def _convertir_valor(columna, valor):
     if valor is None:
         return None
@@ -489,6 +526,66 @@ def _cargar_cargas_con_conflictos(carga):
         conflictos.setdefault(clave, []).append(cambio.id_carga)
 
     return conflictos
+
+
+def _preservar_registros_referenciados(claves_para_eliminar):
+    preservados = {}
+    hubo_cambios = True
+    modelos = tuple(MODELOS_REVERSIBLES.values())
+
+    while hubo_cambios:
+        hubo_cambios = False
+
+        for modelo_padre in ORDEN_ELIMINACION:
+            claves_padre = claves_para_eliminar.get(modelo_padre)
+            if not claves_padre:
+                continue
+
+            for modelo_hijo in modelos:
+                claves_hijo = claves_para_eliminar.get(modelo_hijo, set())
+                clave_hijo = next(
+                    columna.name
+                    for columna in modelo_hijo.__table__.primary_key.columns
+                )
+
+                for llave_foranea in modelo_hijo.__table__.foreign_keys:
+                    if (
+                        llave_foranea.column.table.name
+                        != modelo_padre.__tablename__
+                    ):
+                        continue
+
+                    columna_foranea = getattr(
+                        modelo_hijo,
+                        llave_foranea.parent.name,
+                    )
+                    claves_padre_consulta = list(claves_padre)
+                    for inicio in range(0, len(claves_padre_consulta), 500):
+                        lote = claves_padre_consulta[inicio:inicio + 500]
+                        filas = db.session.query(
+                            getattr(modelo_hijo, clave_hijo),
+                            columna_foranea,
+                        ).filter(
+                            columna_foranea.in_(lote)
+                        ).all()
+
+                        for clave_hijo_actual, clave_padre_actual in filas:
+                            if (
+                                clave_hijo_actual not in claves_hijo
+                                and clave_padre_actual in claves_padre
+                            ):
+                                claves_padre.remove(clave_padre_actual)
+                                preservados.setdefault(
+                                    modelo_padre,
+                                    set(),
+                                ).add(clave_padre_actual)
+                                hubo_cambios = True
+
+    return [
+        f"{modelo.__tablename__}: se conservaron {len(claves)} registro(s) "
+        "porque aún tienen registros relacionados."
+        for modelo, claves in preservados.items()
+    ]
 
 
 @dashboard_bp.route(
@@ -1264,7 +1361,11 @@ def eliminar_carga(id_carga):
             snapshot_actual = _snapshot_modelo(instancia)
             snapshot_nuevo = cambio.valores_nuevos or {}
 
-            if snapshot_actual != snapshot_nuevo:
+            if not _snapshots_iguales(
+                snapshot_actual,
+                snapshot_nuevo,
+                modelo,
+            ):
                 advertencias.append(
                     f"{cambio.tabla}:{cambio.clave_registro} "
                     "se conserva porque cambió después de esta carga."
@@ -1295,6 +1396,10 @@ def eliminar_carga(id_carga):
                         nombre,
                         _convertir_valor(columnas[nombre], valor)
                     )
+
+        advertencias.extend(
+            _preservar_registros_referenciados(claves_para_eliminar)
+        )
 
         modelos_ordenados = (
             modelo

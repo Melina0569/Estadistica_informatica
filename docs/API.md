@@ -2,7 +2,8 @@
 
 ## Convenciones
 
-- URL base local: `http://127.0.0.1:5000`.
+- URL base de producción: `https://ogpl.unmsm.edu.pe/dataunmsm`.
+- URL base local para desarrollo: `http://127.0.0.1:5000`.
 - JSON salvo carga de archivo y exportación.
 - Errores habituales: `400` entrada inválida, `404` recurso inexistente o no encontrado, `409` operación no disponible o conflicto y `500` error interno.
 - Respuestas exitosas: `200` solicitud exitosa y `201` recurso creado.
@@ -242,7 +243,7 @@ Para ambos endpoints, los errores de recurso inexistente o cuerpo vacío son:
 | `POST /estudiantes/cargar-excel` | `multipart/form-data`, campo `archivo`, `.xlsx` o `.xls` | Reporte de calidad, vista previa, inconsistencias e `id_carga`; no persiste filas finales. |
 | `POST /estudiantes/confirmar-carga` | Sin cuerpo | Persiste la carga analizada o devuelve `409` si no existe una carga pendiente. Se puede identificar la carga cuando la barra de espera esté al 100%. |
 | `GET /api/cargas` | `limite` entero positivo | Lista de historial. |
-| `DELETE /api/cargas/{id_carga}` | ID en URL | Revierte/elimina una carga o devuelve conflicto. |
+| `DELETE /api/cargas/{id_carga}` | ID en URL | Revierte una carga; conserva y advierte sobre registros que aún tienen referencias activas. |
 | `POST /api/base-datos/reiniciar` | Sin cuerpo | Trunca tablas configuradas y devuelve estado `Reiniciada`. Toda la data registrada en PostgreSQL se elimina definitivamente.|
 
 Ejemplo de carga:
@@ -252,6 +253,8 @@ curl -F "archivo=@estudiantes.xlsx" http://127.0.0.1:5000/estudiantes/cargar-exc
 ```
 
 `POST /estudiantes/cargar-excel` no recibe JSON: recibe `multipart/form-data` con el campo `archivo`. Response 200:
+
+Las fechas de Excel se normalizan como fechas reales antes de guardar en la columna SQL `DATE` (no se almacena una cadena con formato visual). Se aceptan `DD/MM/AAAA` y `AAAA-MM-DD`; cuando el orden día/mes no es ambiguo también se recupera `MM/DD/AAAA`. Las fechas con barras que admiten ambos órdenes se interpretan como `DD/MM/AAAA`. Las fechas inválidas se reportan como inconsistencias y bloquean la confirmación, en lugar de guardarse vacías. La API serializa las fechas como `AAAA-MM-DD`.
 
 ```json
 {

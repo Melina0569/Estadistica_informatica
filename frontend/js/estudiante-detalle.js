@@ -163,8 +163,8 @@ function ingresosUnicos(ingresos) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   await Promise.all([
-    cargarComponente("sidebar", "/frontend/components/sidebar.html"),
-    cargarComponente("header", "/frontend/components/header.html")
+    cargarComponente("sidebar", "frontend/components/sidebar.html"),
+    cargarComponente("header", "frontend/components/header.html")
   ]);
   marcarNavActivo();
   iniciarReloj();
@@ -172,7 +172,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const id = new URLSearchParams(location.search).get("id");
   const retorno = new URLSearchParams(location.search).get("return");
   const botonVolver = document.querySelector(".detalle-volver");
-  if (retorno && retorno.startsWith("/frontend/paginas/consultas/")) {
+  const prefijo = window.DATAUNMSM_BASE_PATH || "";
+  if (retorno && retorno.startsWith(`${prefijo}/frontend/paginas/consultas/`)) {
     botonVolver.href = retorno;
   }
   const panel = document.getElementById("estudiante-detalle");
@@ -203,7 +204,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     panel.innerHTML = `
       <div class="detalle-ficha">
         <header class="detalle-ficha-header">
-          <img src="/frontend/assets/icons/Estudiante.png" alt="Estudiante" class="detalle-ficha-icon">
+          <img src="frontend/assets/icons/Estudiante.png" alt="Estudiante" class="detalle-ficha-icon">
           <div>
             <span class="detalle-eyebrow">Ficha del estudiante</span>
             <h1>${escDetalle(estudiante.nombres)} ${escDetalle(estudiante.apellido_pat)} ${escDetalle(estudiante.apellido_mat)}</h1>

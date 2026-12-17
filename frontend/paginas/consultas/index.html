@@ -4,14 +4,16 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>DATAUNMSM · Consultas</title>
+  <base href="../../../"/>
+  <script src="frontend/js/base-path.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/frontend/js/tailwind-config.js"></script>
-  <link rel="stylesheet" href="/frontend/css/styles.css"/>
-  <link rel="stylesheet" href="/frontend/css/components.css"/>
-  <link rel="stylesheet" href="/frontend/css/dashboard.css"/>
-  <link rel="stylesheet" href="/frontend/css/consultas.css"/>
+  <script src="frontend/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="frontend/css/styles.css"/>
+  <link rel="stylesheet" href="frontend/css/components.css"/>
+  <link rel="stylesheet" href="frontend/css/dashboard.css"/>
+  <link rel="stylesheet" href="frontend/css/consultas.css"/>
 </head>
 <body class="consulta-page bg-background font-body-md text-body-md text-on-surface antialiased">
   <div id="sidebar"></div>
@@ -28,28 +30,28 @@
             Todos los registros cargados
           </p>
           <nav class="consulta-modulos" aria-label="Módulos de consulta">
-            <a class="consulta-modulo is-active" data-modulo="estudiantes" href="/frontend/paginas/consultas/index.html">
-              <img src="/frontend/assets/icons/Estudiante.png"
+            <a class="consulta-modulo is-active" data-modulo="estudiantes" href="frontend/paginas/consultas/index.html">
+              <img src="frontend/assets/icons/Estudiante.png"
                     alt="" class="consulta-icono-modulo">
               <strong>Estudiantes</strong><small>44,585</small>
             </a>
-            <a class="consulta-modulo" data-modulo="docentes" href="/frontend/paginas/docentes/index.html">
-              <img src="/frontend/assets/icons/Docente.png"
+            <a class="consulta-modulo" data-modulo="docentes" href="frontend/paginas/docentes/index.html">
+              <img src="frontend/assets/icons/Docente.png"
                     alt="" class="consulta-icono-modulo">
               <strong>Docentes</strong><small>3,120</small>
             </a>
-            <a class="consulta-modulo" data-modulo="administrativos" href="/frontend/paginas/administrativos/index.html">
-              <img src="/frontend/assets/icons/Administrativo.png"
+            <a class="consulta-modulo" data-modulo="administrativos" href="frontend/paginas/administrativos/index.html">
+              <img src="frontend/assets/icons/Administrativo.png"
                     alt="" class="consulta-icono-modulo">
               <strong>Personal administrativo</strong><small>1,450</small>
             </a>
-            <a class="consulta-modulo" data-modulo="egresados" href="/frontend/paginas/egresados/index.html">
-              <img src="/frontend/assets/icons/Egresado_titulado.png"
+            <a class="consulta-modulo" data-modulo="egresados" href="frontend/paginas/egresados/index.html">
+              <img src="frontend/assets/icons/Egresado_titulado.png"
                       alt="" class="consulta-icono-modulo">
               <strong>Egresados</strong><small>64,900</small>
             </a>
-            <a class="consulta-modulo" data-modulo="graduados_titulados" href="/frontend/paginas/titulados/index.html">
-              <img src="/frontend/assets/icons/Egresado_titulado.png"
+            <a class="consulta-modulo" data-modulo="graduados_titulados" href="frontend/paginas/titulados/index.html">
+              <img src="frontend/assets/icons/Egresado_titulado.png"
                       alt="" class="consulta-icono-modulo">
               <strong>Graduados y titulados</strong><small>0</small>
             </a>
@@ -57,12 +59,12 @@
           <form id="consulta-form" class="consulta-filtros">
             <label class="consulta-busqueda">
               <span class="sr-only">Buscar</span>
-              <img src="/frontend/assets/icons/Buscar.png"
+              <img src="frontend/assets/icons/Buscar.png"
                     alt="" class="consulta-icono-buscar">
               <input id="consulta-q" type="search" placeholder="Código, DNI o nombre..." autocomplete="off"/>
               <button class="consulta-button" type="submit">
                   Consultar
-                  <img src="/frontend/assets/icons/Buscar.png"
+                  <img src="frontend/assets/icons/Buscar.png"
                       alt="" class="consulta-icono-boton">
               </button>
             </label>
@@ -101,7 +103,7 @@
               <p id="consulta-contador" class="font-body-sm text-body-sm text-on-surface-variant"></p>
             </div>
             <img
-                    src="/frontend/assets/icons/Imagen.png"
+                    src="frontend/assets/icons/Imagen.png"
                     alt=""
                     class="consulta-icono-imagen"
                 >
@@ -155,8 +157,8 @@
       </div>
     </form>
   </dialog>
-  <script src="/frontend/js/api.js"></script>
-  <script src="/frontend/js/app.js"></script>
-  <script src="/frontend/js/consultas.js"></script>
+  <script src="frontend/js/api.js"></script>
+  <script src="frontend/js/app.js"></script>
+  <script src="frontend/js/consultas.js"></script>
 </body>
 </html>

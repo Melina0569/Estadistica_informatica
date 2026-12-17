@@ -229,7 +229,7 @@ async function cargarConsultas() {
       <tr class="hover:bg-surface-container-low transition-colors">
         <td class="py-space-sm px-space-md">
           <img
-            src="/frontend/assets/icons/Estudiante.png"
+            src="frontend/assets/icons/Estudiante.png"
             alt="Estudiante"
             class="consulta-imagen"
             title="Imagen del estudiante"
@@ -243,7 +243,7 @@ async function cargarConsultas() {
           <button class="action-btn consulta-editar-btn" type="button" data-estudiante="${escConsulta(JSON.stringify(estudiante))}">
             Editar <span class="material-symbols-outlined text-sm">edit</span>
           </button>
-          <a class="action-btn" href="/frontend/paginas/estudiantes/detalle.html?id=${encodeURIComponent(estudiante.id_codigo_alumno)}&return=${encodeURIComponent(location.pathname + location.search)}">
+          <a class="action-btn" href="frontend/paginas/estudiantes/detalle.html?id=${encodeURIComponent(estudiante.id_codigo_alumno)}&return=${encodeURIComponent(location.pathname + location.search)}">
             Ver detalle <span class="material-symbols-outlined text-sm">open_in_new</span>
           </a>
         </td>
@@ -298,8 +298,8 @@ async function cargarOpcionesConsulta() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   await Promise.all([
-    cargarComponente("sidebar", "/frontend/components/sidebar.html"),
-    cargarComponente("header", "/frontend/components/header.html")
+    cargarComponente("sidebar", "frontend/components/sidebar.html"),
+    cargarComponente("header", "frontend/components/header.html")
   ]);
   marcarNavActivo();
   iniciarReloj();

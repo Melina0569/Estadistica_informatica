@@ -1,9 +1,21 @@
+const API_BASE_URL = ["localhost", "127.0.0.1", "::1"].includes(
+    window.location.hostname
+)
+    ? "http://127.0.0.1:5000"
+    : `${window.location.origin}/dataunmsm`;
+
 const API = {
-    BASE_URL: "http://127.0.0.1:5000",
+    BASE_URL: API_BASE_URL,
+
+    url(ruta) {
+        const base = this.BASE_URL.replace(/\/+$/, "");
+        const path = String(ruta).replace(/^\/+/, "");
+        return `${base}/${path}`;
+    },
 
     async get(ruta) {
         const respuesta = await fetch(
-            `${this.BASE_URL}${ruta}`,
+            this.url(ruta),
             {cache: "no-store"}
         );
 
@@ -18,7 +30,7 @@ const API = {
 
     async post(ruta) {
         const respuesta = await fetch(
-            `${this.BASE_URL}${ruta}`,
+            this.url(ruta),
             {
                 method: "POST"
             }
@@ -57,7 +69,7 @@ const API = {
     },
 
     async requestJson(ruta, metodo, datos) {
-        const respuesta = await fetch(`${this.BASE_URL}${ruta}`, {
+        const respuesta = await fetch(this.url(ruta), {
             method: metodo,
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(datos)
@@ -74,7 +86,7 @@ const API = {
         datos.append("archivo", archivo);
 
         const respuesta = await fetch(
-            `${this.BASE_URL}${ruta}`,
+            this.url(ruta),
             {
                 method: "POST",
                 body: datos
@@ -97,7 +109,7 @@ const API = {
 
     async delete(ruta) {
         const respuesta = await fetch(
-            `${this.BASE_URL}${ruta}`,
+            this.url(ruta),
             {
                 method: "DELETE"
             }
@@ -173,7 +185,7 @@ const API = {
 
     urlExportarIndicadores(parametros = {}) {
         const query = new URLSearchParams(parametros);
-        return `${this.BASE_URL}/api/indicadores/exportar?${query.toString()}`;
+        return `${this.url("/api/indicadores/exportar")}?${query.toString()}`;
     },
 
     async descargarIndicadores(parametros = {}) {

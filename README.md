@@ -19,7 +19,7 @@ Sistema web para carga, validación, consulta y visualización de información a
 | ORM | SQLAlchemy | `2.0.53` |
 | Driver | psycopg2-binary | `2.9.13` |
 | Configuración | python-dotenv | `1.2.3` |
-| Backend | Flask-CORS | Usado en código; no aparece fijado en `requirements.txt` |
+| Backend | Flask-CORS | `6.0.5` |
 | Frontend | HTML, CSS, JavaScript | Sin versión declarada |
 | UI | Tailwind CSS por CDN | Versión no fijada en las páginas |
 | UI | Material Symbols y Google Fonts por CDN | Versiones no declaradas |
@@ -52,7 +52,7 @@ cd backend
 python app.py
 ```
 
-El backend escucha en `http://127.0.0.1:5000`. El frontend no es servido por Flask en el código actual; debe publicarse con un servidor HTTP estático o abrirse mediante el mecanismo de desarrollo elegido. Las páginas usan rutas `/frontend/...`, por lo que conviene servir la raíz del repositorio.
+El backend de desarrollo escucha en `http://127.0.0.1:5000` con el servidor integrado de Flask sin modo debug. Flask no sirve el frontend: publícalo con un servidor HTTP estático. En desarrollo, sirve la raíz del repositorio para acceder a `/frontend/...`; en producción, usa un servidor WSGI detrás del proxy y configura el montaje `/dataunmsm` según [docs/CONFIGURACION.md](docs/CONFIGURACION.md).
 
 Al iniciar, `app.py` ejecuta `db.create_all()` y aplica varias ampliaciones `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`. En producción se recomienda revisar ese comportamiento antes de usarlo como mecanismo de migración.
 

@@ -826,9 +826,9 @@ async function cargarIndicadores() {
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     await Promise.all([
-      cargarComponente("sidebar", "/frontend/components/sidebar.html"),
-      cargarComponente("header", "/frontend/components/header.html"),
-      cargarComponente("footer", "/frontend/components/footer.html")
+      cargarComponente("sidebar", "frontend/components/sidebar.html"),
+      cargarComponente("header", "frontend/components/header.html"),
+      cargarComponente("footer", "frontend/components/footer.html")
     ]);
     marcarNavActivo();
     iniciarReloj();

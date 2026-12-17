@@ -4,14 +4,15 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>DATAUNMSM · Indicadores y Reportes</title>
+  <base href="../../../"/>
+  <script src="frontend/js/base-path.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/frontend/js/tailwind-config.js"></script>
-  <link rel="stylesheet" href="/frontend/css/styles.css"/>
-  <link rel="stylesheet" href="/frontend/css/components.css"/>
-  <link rel="stylesheet" href="/frontend/css/indicadores.css"/>
-  <link rel="stylesheet" href="/frontend/css/indicadores-propuesta.css"/>
+  <script src="frontend/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="frontend/css/styles.css"/>
+  <link rel="stylesheet" href="frontend/css/components.css"/>
+  <link rel="stylesheet" href="frontend/css/indicadores.css"/>
 </head>
 <body class="indicadores-page bg-background font-body-md text-body-md text-on-surface antialiased">
   <div id="sidebar"></div>
@@ -21,17 +22,17 @@
       <div class="indicadores-heading">
         <div><span class="eyebrow">Análisis institucional</span><h1>Indicadores y reportes</h1><p>Consolidados y métricas calculados con los registros cargados.</p></div>
         <button id="actualizar-indicadores" class="indicator-button" type="button">
-            <img src="/frontend/assets/icons/Actualizar.png"
+            <img src="frontend/assets/icons/Actualizar.png"
                 alt="" class="icono-indicador">
             Actualizar indicadores
         </button>
       </div>
       <nav class="indicator-tabs" aria-label="Módulos">
-        <button class="indicator-tab is-active" data-modulo="estudiantes" type="button"><img src="/frontend/assets/icons/Estudiante.png" alt="" class="icono-modulo"> Estudiantes <strong id="modulo-estudiantes">0</strong></button>
-        <button class="indicator-tab" data-modulo="docentes" type="button"><img src="/frontend/assets/icons/Docente.png" alt="" class="icono-modulo"> Docentes <strong id="modulo-docentes">0</strong></button>
-        <button class="indicator-tab" data-modulo="administrativos" type="button"><img src="/frontend/assets/icons/Administrativo.png" alt="" class="icono-modulo"> Personal administrativo <strong id="modulo-administrativos">0</strong></button>
-        <button class="indicator-tab" data-modulo="egresados_titulados" type="button"><img src="/frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Egresados <strong id="modulo-egresados_titulados">0</strong></button>
-        <button class="indicator-tab" data-modulo="graduados_titulados" type="button"><img src="/frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Graduados y titulados <strong id="modulo-graduados_titulados">0</strong></button>
+        <button class="indicator-tab is-active" data-modulo="estudiantes" type="button"><img src="frontend/assets/icons/Estudiante.png" alt="" class="icono-modulo"> Estudiantes <strong id="modulo-estudiantes">0</strong></button>
+        <button class="indicator-tab" data-modulo="docentes" type="button"><img src="frontend/assets/icons/Docente.png" alt="" class="icono-modulo"> Docentes <strong id="modulo-docentes">0</strong></button>
+        <button class="indicator-tab" data-modulo="administrativos" type="button"><img src="frontend/assets/icons/Administrativo.png" alt="" class="icono-modulo"> Personal administrativo <strong id="modulo-administrativos">0</strong></button>
+        <button class="indicator-tab" data-modulo="egresados_titulados" type="button"><img src="frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Egresados <strong id="modulo-egresados_titulados">0</strong></button>
+        <button class="indicator-tab" data-modulo="graduados_titulados" type="button"><img src="frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Graduados y titulados <strong id="modulo-graduados_titulados">0</strong></button>
       </nav>
       <section class="indicator-filters">
         <label>Nivel académico<select id="filtro-nivel-academico"><option value="">Todos</option><option value="pregrado">Pregrado</option><option value="posgrado">Posgrado</option></select></label>
@@ -47,31 +48,31 @@
       <section class="kpi-grid">
         <article class="kpi-card">
           <span>Estudiantes analizados</span>
-          <img src="/frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
+          <img src="frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
           <strong id="kpi-estudiantes">0</strong>
           <small>Registros disponibles</small>
         </article>
         <article class="kpi-card">
           <span>Programas académicos</span>
-          <img src="/frontend/assets/icons/Registros.png" alt="" class="kpi-icon">
+          <img src="frontend/assets/icons/Registros.png" alt="" class="kpi-icon">
           <strong id="kpi-ingresos">0</strong>
           <small>Programas con estudiantes</small>
         </article>
         <article class="kpi-card">
           <span>Matrículas</span>
-          <img src="/frontend/assets/icons/Calendario.png" alt="" class="kpi-icon">
+          <img src="frontend/assets/icons/Calendario.png" alt="" class="kpi-icon">
           <strong id="kpi-matriculas">0</strong>
           <small>Periodos matriculados</small>
         </article>
         <article class="kpi-card">
           <span>Facultades</span>
-          <img src="/frontend/assets/icons/Exito.png" alt="" class="kpi-icon">
+          <img src="frontend/assets/icons/Exito.png" alt="" class="kpi-icon">
           <strong id="kpi-facultades">0</strong>
           <small>Con estudiantes registrados</small>
         </article>
         <article class="kpi-card gender-kpi">
           <span>Distribución por género</span>
-          <img src="/frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
+          <img src="frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
           <div id="genero-list" class="gender-list"></div>
         </article>
       </section>
@@ -148,7 +149,7 @@
                   <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span> Generar reporte
                 </button>
                 <button id="exportar-indicador" class="indicator-button secondary" type="button">
-                  <img src="/frontend/assets/icons/ExportarExcel.png" alt="" class="icono-indicador"> Exportar Excel
+                  <img src="frontend/assets/icons/ExportarExcel.png" alt="" class="icono-indicador"> Exportar Excel
                 </button>
               </div>
             </div>
@@ -167,7 +168,7 @@
               <div class="chart-heading">
                 <h3>Visualización del reporte</h3>
                 <button id="descargar-grafico" class="indicator-button secondary" type="button">
-                  <img src="/frontend/assets/icons/Imagen.png" alt="" class="icono-indicador"> Descargar PNG
+                  <img src="frontend/assets/icons/Imagen.png" alt="" class="icono-indicador"> Descargar PNG
                 </button>
               </div>
               <div class="chart-scroll"><canvas id="canvas-indicador" aria-label="Gráfico del indicador"></canvas><div id="grafico-tooltip" class="chart-tooltip" role="status"></div></div>
@@ -186,6 +187,6 @@
     </main>
     <div id="footer"></div>
   </div>
-  <script src="/frontend/js/api.js"></script><script src="/frontend/js/app.js"></script><script src="/frontend/js/indicadores.js"></script>
+  <script src="frontend/js/api.js"></script><script src="frontend/js/app.js"></script><script src="frontend/js/indicadores.js"></script>
 </body>
 </html>

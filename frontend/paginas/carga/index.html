@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DATAUNMSM · Carga de planillas</title>
+  <base href="../../../"/>
+  <script src="frontend/js/base-path.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/frontend/js/tailwind-config.js"></script>
-  <link rel="stylesheet" href="/frontend/css/styles.css">
-  <link rel="stylesheet" href="/frontend/css/components.css">
-  <link rel="stylesheet" href="/frontend/css/carga.css">
+  <script src="frontend/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="frontend/css/styles.css">
+  <link rel="stylesheet" href="frontend/css/components.css">
+  <link rel="stylesheet" href="frontend/css/carga.css">
 </head>
 <body class="carga-page bg-background font-body-md text-body-md text-on-surface antialiased">
   <div id="sidebar"></div>
@@ -30,9 +32,9 @@
               Selecciona el tipo de planilla y valida el archivo antes de incorporarlo a PostgreSQL.
             </p>
           </div>
-          <a class="carga-history-link" href="/frontend/index.html">
+          <a class="carga-history-link" href="frontend/index.html">
             <span class="carga-history-icon" aria-hidden="true">
-              <img src="/frontend/assets/icons/Inicio.png" alt="" class="icono-pagina">
+              <img src="frontend/assets/icons/Inicio.png" alt="" class="icono-pagina">
             </span>
             <span>Volver al panel</span>
             <span class="material-symbols-outlined carga-history-arrow" aria-hidden="true">arrow_forward</span>
@@ -55,7 +57,7 @@
             <div class="carga-carousel-viewport">
               <div id="entity-selector-group" class="carga-entity-grid">
             <button class="carga-entity-card is-selected" type="button" data-tipo="estudiantes" aria-pressed="true">
-              <img src="/frontend/assets/icons/Estudiante.png"
+              <img src="frontend/assets/icons/Estudiante.png"
                   alt="" class="icono-tipo">
               <span>
                 <strong>Estudiantes</strong>
@@ -64,7 +66,7 @@
               <span class="material-symbols-outlined carga-check">check_circle</span>
             </button>
             <button class="carga-entity-card" type="button" data-tipo="docentes" aria-pressed="false">
-              <img src="/frontend/assets/icons/Docente.png"
+              <img src="frontend/assets/icons/Docente.png"
                     alt="" class="icono-tipo">
               <span>
                 <strong>Docentes</strong>
@@ -73,7 +75,7 @@
               <span class="carga-coming">No disponible</span>
             </button>
             <button class="carga-entity-card" type="button" data-tipo="administrativos" aria-pressed="false">
-              <img src="/frontend/assets/icons/Administrativo.png"
+              <img src="frontend/assets/icons/Administrativo.png"
                    alt="" class="icono-tipo">
               <span>
                 <strong>Administrativos</strong>
@@ -82,7 +84,7 @@
               <span class="carga-coming">No disponible</span>
             </button>
             <button class="carga-entity-card" type="button" data-tipo="egresados" aria-pressed="false">
-              <img src="/frontend/assets/icons/Egresado_titulado.png"
+              <img src="frontend/assets/icons/Egresado_titulado.png"
                     alt="" class="icono-tipo">
               <span>
                 <strong>Egresados</strong>
@@ -91,7 +93,7 @@
               <span class="carga-coming">No disponible</span>
             </button>
             <button class="carga-entity-card" type="button" data-tipo="graduados_titulados" aria-pressed="false">
-              <img src="/frontend/assets/icons/Egresado_titulado.png"
+              <img src="frontend/assets/icons/Egresado_titulado.png"
                     alt="" class="icono-tipo">
               <span>
                 <strong>Graduados y titulados</strong>
@@ -120,7 +122,7 @@
             <label id="drop-zone" class="carga-drop-zone" for="archivo">
               <input id="archivo" name="archivo" type="file" accept=".xlsx,.xls" required>
               <img
-                      src="/frontend/assets/icons/CargarExcel.png"
+                      src="frontend/assets/icons/CargarExcel.png"
                       alt=""
                       class="carga-upload-icon-img"
                   >
@@ -132,13 +134,13 @@
 
             <div class="carga-actions">
               <button id="analizar-btn" class="carga-button carga-button-primary" type="submit">
-                <img src="/frontend/assets/icons/RevisarObservaciones.png"
+                <img src="frontend/assets/icons/RevisarObservaciones.png"
                       alt="" class="icono-boton">
                 Analizar archivo
               </button>
               <button id="confirmar-btn" class="carga-button carga-button-secondary" type="button" disabled>
                 <img
-                        src="/frontend/assets/icons/AgregarTabla.png"
+                        src="frontend/assets/icons/AgregarTabla.png"
                         alt=""
                         class="icono-boton"
                     >
@@ -146,7 +148,7 @@
               </button>
                   <button id="limpiar-btn" class="carga-button carga-button-ghost" type="button">
                       <img
-                          src="/frontend/assets/icons/Cerrar.png"
+                          src="frontend/assets/icons/Cerrar.png"
                           alt=""
                           class="icono-boton"
                       >
@@ -239,11 +241,11 @@
                 <a
                   id="ir-correcciones"
                   class="carga-correcciones-link"
-                  href="/frontend/paginas/correcciones/index.html"
+                  href="frontend/paginas/correcciones/index.html"
                   hidden
                 >
                   <img
-                          src="/frontend/assets/icons/Correcciones.png"
+                          src="frontend/assets/icons/Correcciones.png"
                           alt=""
                           class="icono-boton"
                       >
@@ -264,8 +266,8 @@
     <div id="footer"></div>
   </div>
 
-  <script src="/frontend/js/api.js"></script>
-  <script src="/frontend/js/app.js"></script>
-  <script src="/frontend/js/carga.js"></script>
+  <script src="frontend/js/api.js"></script>
+  <script src="frontend/js/app.js"></script>
+  <script src="frontend/js/carga.js"></script>
 </body>
 </html>

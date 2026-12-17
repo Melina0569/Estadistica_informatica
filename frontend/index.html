@@ -4,15 +4,17 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>DATAUNMSM · Panel de Inicio</title>
+  <base href=".."/>
+  <script src="frontend/js/base-path.js"></script>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="js/tailwind-config.js"></script>
-  <link rel="stylesheet" href="css/styles.css"/>
-  <link rel="stylesheet" href="css/components.css"/>
-  <link rel="stylesheet" href="css/dashboard.css"/>
+  <script src="frontend/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="frontend/css/styles.css"/>
+  <link rel="stylesheet" href="frontend/css/components.css"/>
+  <link rel="stylesheet" href="frontend/css/dashboard.css"/>
 </head>
 <body class="dashboard-page bg-background font-body-md text-body-md text-on-surface antialiased">
 
@@ -31,9 +33,9 @@
               <h1 class="font-headline-xl text-headline-xl text-primary tracking-tight">Bienvenido(a).</h1>
               <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">Panel de control y resumen diario de recepción y carga de información de la base de datos.</p>
             </div>
-            <a href="/frontend/paginas/carga/index.html" class="dashboard-upload-button">
+            <a href="frontend/paginas/carga/index.html" class="dashboard-upload-button">
               <span class="dashboard-upload-icon" aria-hidden="true">
-                <img src="assets/icons/CargarExcel.png" alt="">
+                <img src="frontend/assets/icons/CargarExcel.png" alt="">
               </span>
               <span>Cargar archivo Excel</span>
               <span class="material-symbols-outlined dashboard-upload-arrow" aria-hidden="true">arrow_forward</span>
@@ -51,7 +53,7 @@
                 Planillas subidas hoy
               </span>
               <img
-                src="assets/icons/ArchivosProcesados.png"
+                src="frontend/assets/icons/ArchivosProcesados.png"
                 alt=""
                 class="icono-kpi"
               >
@@ -79,7 +81,7 @@
                 Registros procesados
               </span>
               <img
-                src="assets/icons/BaseDatos.png"
+                src="frontend/assets/icons/BaseDatos.png"
                 alt=""
                 class="icono-kpi"
               >
@@ -102,7 +104,7 @@
                 Inconsistencias detectadas
               </span>
               <img
-                src="assets/icons/Advertencia.png"
+                src="frontend/assets/icons/Advertencia.png"
                 alt=""
                 class="icono-kpi"
               >
@@ -113,7 +115,7 @@
               <span class="font-label-sm text-label-sm text-on-surface-variant">pendientes</span>
             </div>
 
-            <a href="/frontend/paginas/correcciones/index.html"
+            <a href="frontend/paginas/correcciones/index.html"
               class="inline-flex items-center gap-space-2xs mt-space-md font-label-sm text-label-sm text-secondary font-semibold hover:underline">
               Revisar inconsistencias
               <span class="material-symbols-outlined text-sm">arrow_forward</span>
@@ -132,7 +134,7 @@
             <div class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
               <div class="operation-icon w-10 h-10 flex items-center justify-center mb-space-sm">
                   <img
-                      src="assets/icons/Excel.png"
+                      src="frontend/assets/icons/Excel.png"
                       alt=""
                       class="icono-ui icono-tarjeta"
                   >
@@ -145,11 +147,11 @@
                 </button>
                 <div class="dashboard-upload-viewport">
                   <div class="dashboard-upload-track">
-                    <a class="filter-pill" href="/frontend/paginas/carga/index.html" data-tipo="estudiantes">Estudiantes</a>
-                    <a class="filter-pill" href="/frontend/paginas/carga/index.html" data-tipo="docentes">Docentes</a>
-                    <a class="filter-pill" href="/frontend/paginas/carga/index.html" data-tipo="administrativos">Administrativos</a>
-                    <a class="filter-pill" href="/frontend/paginas/carga/index.html" data-tipo="egresados">Egresados</a>
-                    <a class="filter-pill" href="/frontend/paginas/carga/index.html" data-tipo="graduados_titulados">Graduados y titulados</a>
+                    <a class="filter-pill" href="frontend/paginas/carga/index.html" data-tipo="estudiantes">Estudiantes</a>
+                    <a class="filter-pill" href="frontend/paginas/carga/index.html" data-tipo="docentes">Docentes</a>
+                    <a class="filter-pill" href="frontend/paginas/carga/index.html" data-tipo="administrativos">Administrativos</a>
+                    <a class="filter-pill" href="frontend/paginas/carga/index.html" data-tipo="egresados">Egresados</a>
+                    <a class="filter-pill" href="frontend/paginas/carga/index.html" data-tipo="graduados_titulados">Graduados y titulados</a>
                   </div>
                 </div>
                 <button class="dashboard-carousel-control" type="button" data-dashboard-carousel-direction="1" aria-label="Tipo siguiente">
@@ -158,10 +160,10 @@
               </div>
             </div>
 
-            <a href="/frontend/paginas/indicadores/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
+            <a href="frontend/paginas/indicadores/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
               <div class="operation-icon w-10 h-10 flex items-center justify-center mb-space-sm">
                   <img
-                      src="assets/icons/RevisarInconsistencias.png"
+                      src="frontend/assets/icons/RevisarInconsistencias.png"
                       alt=""
                       class="icono-ui icono-tarjeta"
                   >
@@ -170,10 +172,10 @@
               <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">Revise registros con datos inválidos, duplicados o códigos incorrectos.</p>
             </a>
 
-            <a href="/frontend/paginas/consultas/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
+            <a href="frontend/paginas/consultas/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
               <div class="operation-icon w-10 h-10 flex items-center justify-center mb-space-sm">
                   <img
-                      src="assets/icons/Buscar.png"
+                      src="frontend/assets/icons/Buscar.png"
                       alt=""
                       class="icono-ui icono-tarjeta"
                   >
@@ -182,10 +184,10 @@
               <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">Busque por código institucional, programa o periodo.</p>
             </a>
 
-            <a href="/frontend/paginas/indicadores/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
+            <a href="frontend/paginas/indicadores/index.html" class="operation-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
               <div class="operation-icon w-10 h-10 flex items-center justify-center mb-space-sm">
                   <img
-                      src="assets/icons/IndicadoresReportes.png"
+                      src="frontend/assets/icons/IndicadoresReportes.png"
                       alt=""
                       class="icono-ui icono-tarjeta"
                   >
@@ -197,7 +199,7 @@
             <button id="reiniciar-base-datos-btn" type="button" class="operation-card operation-card-danger bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60 text-left">
               <div class="operation-icon w-10 h-10 flex items-center justify-center mb-space-sm">
                   <img
-                      src="assets/icons/Eliminar.png"
+                      src="frontend/assets/icons/Eliminar.png"
                       alt=""
                       class="icono-ui icono-tarjeta"
                   >
@@ -246,7 +248,7 @@
 
           <div class="dashboard-files-footer p-space-md bg-surface-container-low/70 flex items-center justify-between font-label-sm text-label-sm">
             <span id="rows-count-indicator" class="text-outline"></span>
-            <a href="/frontend/paginas/carga/index.html" class="text-secondary font-semibold hover:underline">Ver historial de cargas</a>
+            <a href="frontend/paginas/carga/index.html" class="text-secondary font-semibold hover:underline">Ver historial de cargas</a>
           </div>
         </section>
 
@@ -281,7 +283,7 @@
     </div>
   </div>
 
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
+  <script src="frontend/js/api.js"></script>
+  <script src="frontend/js/app.js"></script>
 </body>
 </html>
