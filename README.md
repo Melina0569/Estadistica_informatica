@@ -52,7 +52,7 @@ cd backend
 python app.py
 ```
 
-El backend de desarrollo escucha en `http://127.0.0.1:5000` con el servidor integrado de Flask sin modo debug. Flask no sirve el frontend: publícalo con un servidor HTTP estático. En desarrollo, sirve la raíz del repositorio para acceder a `/frontend/...`; en producción, usa un servidor WSGI detrás del proxy y configura el montaje `/dataunmsm` según [docs/CONFIGURACION.md](docs/CONFIGURACION.md).
+El backend de desarrollo escucha en `http://127.0.0.1:5000` con el servidor integrado de Flask sin modo debug. Flask no sirve el frontend: publícalo con un servidor HTTP estático. En desarrollo, sirve la raíz del repositorio para acceder a `/frontend/...`; en producción, sirve los estáticos bajo `/dataunmsm` y configura el proxy para reenviar `/api/` sin reescribir el prefijo, según [docs/CONFIGURACION.md](docs/CONFIGURACION.md).
 
 Al iniciar, `app.py` ejecuta `db.create_all()` y aplica varias ampliaciones `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`. En producción se recomienda revisar ese comportamiento antes de usarlo como mecanismo de migración.
 

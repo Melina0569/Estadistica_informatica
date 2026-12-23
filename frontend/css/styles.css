@@ -63,7 +63,7 @@ main > :last-child  { margin-bottom: 0 !important; }
 
 .detalle-layout {
   display: grid;
-  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+  grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
 }
@@ -130,6 +130,25 @@ main > :last-child  { margin-bottom: 0 !important; }
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.detalle-sidebar > .detalle-card:first-child .detalle-fields > div {
+  grid-template-columns: minmax(7.4rem, .7fr) minmax(0, 1.3fr);
+  gap: .5rem;
+  padding: .4rem 0;
+}
+
+.detalle-sidebar > .detalle-card:first-child .detalle-fields {
+  padding-right: .6rem;
+  padding-left: .6rem;
+}
+
+.detalle-sidebar > .detalle-card:first-child .detalle-fields dt {
+  font-size: .7rem;
+}
+
+.detalle-sidebar > .detalle-card:first-child .detalle-fields dd {
+  font-size: .76rem;
 }
 
 .universidad-card > h2 {

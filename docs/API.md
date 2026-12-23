@@ -2,8 +2,9 @@
 
 ## Convenciones
 
-- URL base de producción: `https://ogpl.unmsm.edu.pe/dataunmsm`.
+- URL base de producción: `https://ogpl.unmsm.edu.pe`.
 - URL base local para desarrollo: `http://127.0.0.1:5000`.
+- Todos los endpoints se publican bajo `/api`.
 - JSON salvo carga de archivo y exportación.
 - Errores habituales: `400` entrada inválida, `404` recurso inexistente o no encontrado, `409` operación no disponible o conflicto y `500` error interno.
 - Respuestas exitosas: `200` solicitud exitosa y `201` recurso creado.
@@ -13,30 +14,30 @@
 
 | Método y URL | Parámetros / cuerpo | Resultado |
 |---|---|---|
-| `GET /` | — | Texto `Backend funcionando correctamente`. |
-| `GET /test-db` | — | Texto donde indica si la conexión funciona o no, dando un mensaje de éxito o de error. |
-| `GET /estudiantes` | `page`, `per_page` opcionales | Lista serializada; con paginación devuelve `total`, `page`, `per_page`, `pages`, `estudiantes`. |
-| `GET /estudiantes/{id_codigo_alumno}` | Código en URL | Estudiante con `ingresos`, `matriculas` e `información personal`; `404` si no existe. |
-| `GET /estudiantes/dni/{num_dni}` | DNI en URL | Lista de estudiantes o `404`. |
-| `GET /estudiantes/{id_codigo_alumno}/matriculas` | Código en URL | Lista de matrículas. |
-| `GET /consultas/estudiantes` | `page`, `per_page` (máx. 100), `q`, `periodo`, `programa`, `facultad`, `estado_matricula`, `condicion`, `carga` | Resultado paginado con estudiantes resumidos. |
-| `GET /consultas/opciones` | — | Opciones de facultad, programa, carrera, periodos y ciclos. |
-| `POST /estudiantes` | JSON de campos obligatorios de estudiante | Estudiante creado (`201`). |
-| `PUT /estudiantes/{id_codigo_alumno}` | JSON completo editable | Estudiante actualizado. |
-| `PATCH /estudiantes/{id_codigo_alumno}` | JSON parcial | Campos presentes actualizados. |
+| `GET /api/` | — | Texto `Backend funcionando correctamente`. |
+| `GET /api/test-db` | — | Texto donde indica si la conexión funciona o no, dando un mensaje de éxito o de error. |
+| `GET /api/estudiantes` | `page`, `per_page` opcionales | Lista serializada; con paginación devuelve `total`, `page`, `per_page`, `pages`, `estudiantes`. |
+| `GET /api/estudiantes/{id_codigo_alumno}` | Código en URL | Estudiante con `ingresos`, `matriculas` e `información personal`; `404` si no existe. |
+| `GET /api/estudiantes/dni/{num_dni}` | DNI en URL | Lista de estudiantes o `404`. |
+| `GET /api/estudiantes/{id_codigo_alumno}/matriculas` | Código en URL | Lista de matrículas. |
+| `GET /api/consultas/estudiantes` | `page`, `per_page` (máx. 100), `q`, `periodo`, `programa`, `facultad`, `estado_matricula`, `condicion`, `carga` | Resultado paginado con estudiantes resumidos. |
+| `GET /api/consultas/opciones` | — | Opciones de facultad, programa, carrera, periodos y ciclos. |
+| `POST /api/estudiantes` | JSON de campos obligatorios de estudiante | Estudiante creado (`201`). |
+| `PUT /api/estudiantes/{id_codigo_alumno}` | JSON completo editable | Estudiante actualizado. |
+| `PATCH /api/estudiantes/{id_codigo_alumno}` | JSON parcial | Campos presentes actualizados. |
 
 ### Requests y responses JSON
 
 Los `GET` no reciben un cuerpo JSON; en esos casos se muestra la consulta como objeto JSON equivalente a sus parámetros. Los valores son ilustrativos y no representan datos reales.
 
-`GET /` y `GET /test-db` devuelven texto plano, no JSON:
+`GET /api/` y `GET /api/test-db` devuelven texto plano, no JSON:
 
 ```text
 Backend funcionando correctamente
 Conexión a PostgreSQL exitosa
 ```
 
-`GET /estudiantes?page=1&per_page=20`
+`GET /api/estudiantes?page=1&per_page=20`
 
 ```json
 // Request: parámetros de consulta
@@ -83,15 +84,15 @@ Conexión a PostgreSQL exitosa
 
 Sin `page` y `per_page`, el response 200 es directamente el arreglo de estudiantes serializados: `[{...}]`.
 
-`GET /estudiantes/{id_codigo_alumno}` y `GET /estudiantes/dni/{num_dni}`:
+`GET /api/estudiantes/{id_codigo_alumno}` y `GET /api/estudiantes/dni/{num_dni}`:
 
 ```json
-// Request: GET /estudiantes/00000001
+// Request: GET /api/estudiantes/00000001
 {"id_codigo_alumno": "00000001"}
 ```
 
 ```json
-// Response 200 de /estudiantes/{id_codigo_alumno}
+// Response 200 de /api/estudiantes/{id_codigo_alumno}
 {"id_codigo_alumno":"00000001","nombres":"Nombre","ingresos":[]}
 ```
 
@@ -100,9 +101,9 @@ Sin `page` y `per_page`, el response 200 es directamente el arreglo de estudiant
 {"error":"Estudiante no encontrado"}
 ```
 
-Para `/estudiantes/dni/{num_dni}`, el response 200 es un arreglo con el mismo formato: `[{"id_codigo_alumno":"00000001","nombres":"Nombre","ingresos":[]}]`.
+Para `/api/estudiantes/dni/{num_dni}`, el response 200 es un arreglo con el mismo formato: `[{"id_codigo_alumno":"00000001","nombres":"Nombre","ingresos":[]}]`.
 
-`GET /estudiantes/{id_codigo_alumno}/matriculas`:
+`GET /api/estudiantes/{id_codigo_alumno}/matriculas`:
 
 ```json
 // Request
@@ -129,10 +130,10 @@ Para `/estudiantes/dni/{num_dni}`, el response 200 es un arreglo con el mismo fo
 }]
 ```
 
-`GET /consultas/estudiantes?page=1&per_page=20&q=2024`:
+`GET /api/consultas/estudiantes?page=1&per_page=20&q=2024`:
 
 ```http
-GET /consultas/estudiantes?page=1&per_page=20&q=2024
+GET /api/consultas/estudiantes?page=1&per_page=20&q=2024
 ```
 
 ```json
@@ -160,7 +161,7 @@ GET /consultas/estudiantes?page=1&per_page=20&q=2024
 }
 ```
 
-`GET /consultas/opciones` no recibe cuerpo:
+`GET /api/consultas/opciones` no recibe cuerpo:
 
 ```json
 // Response 200 (estructura)
@@ -184,7 +185,7 @@ GET /consultas/estudiantes?page=1&per_page=20&q=2024
 }
 ```
 
-`POST /estudiantes`:
+`POST /api/estudiantes`:
 
 ```json
 // Request
@@ -217,7 +218,7 @@ GET /consultas/estudiantes?page=1&per_page=20&q=2024
 {"error":"Falta el campo obligatorio: nombres"}
 ```
 
-`PUT /estudiantes/{id_codigo_alumno}` recibe el mismo conjunto completo de campos editables del ejemplo anterior y devuelve `200` con el estudiante serializado. `PATCH /estudiantes/{id_codigo_alumno}` recibe uno o más de esos campos:
+`PUT /api/estudiantes/{id_codigo_alumno}` recibe el mismo conjunto completo de campos editables del ejemplo anterior y devuelve `200` con el estudiante serializado. `PATCH /api/estudiantes/{id_codigo_alumno}` recibe uno o más de esos campos:
 
 ```json
 // Request PATCH
@@ -240,19 +241,18 @@ Para ambos endpoints, los errores de recurso inexistente o cuerpo vacío son:
 
 | Método y URL | Entrada | Salida |
 |---|---|---|
-| `POST /estudiantes/cargar-excel` | `multipart/form-data`, campo `archivo`, `.xlsx` o `.xls` | Reporte de calidad, vista previa, inconsistencias e `id_carga`; no persiste filas finales. |
-| `POST /estudiantes/confirmar-carga` | Sin cuerpo | Persiste la carga analizada o devuelve `409` si no existe una carga pendiente. Se puede identificar la carga cuando la barra de espera esté al 100%. |
+| `POST /api/estudiantes/cargar-excel` | `multipart/form-data`, campo `archivo`, `.xlsx` o `.xls` | Reporte de calidad, vista previa, inconsistencias e `id_carga`; no persiste filas finales. |
+| `POST /api/estudiantes/confirmar-carga` | Sin cuerpo | Persiste la carga analizada o devuelve `409` si no existe una carga pendiente. Se puede identificar la carga cuando la barra de espera esté al 100%. |
 | `GET /api/cargas` | `limite` entero positivo | Lista de historial. |
 | `DELETE /api/cargas/{id_carga}` | ID en URL | Revierte una carga; conserva y advierte sobre registros que aún tienen referencias activas. |
-| `POST /api/base-datos/reiniciar` | Sin cuerpo | Trunca tablas configuradas y devuelve estado `Reiniciada`. Toda la data registrada en PostgreSQL se elimina definitivamente.|
 
 Ejemplo de carga:
 
 ```bash
-curl -F "archivo=@estudiantes.xlsx" http://127.0.0.1:5000/estudiantes/cargar-excel
+curl -F "archivo=@estudiantes.xlsx" http://127.0.0.1:5000/api/estudiantes/cargar-excel
 ```
 
-`POST /estudiantes/cargar-excel` no recibe JSON: recibe `multipart/form-data` con el campo `archivo`. Response 200:
+`POST /api/estudiantes/cargar-excel` no recibe JSON: recibe `multipart/form-data` con el campo `archivo`. Response 200:
 
 Las fechas de Excel se normalizan como fechas reales antes de guardar en la columna SQL `DATE` (no se almacena una cadena con formato visual). Se aceptan `DD/MM/AAAA` y `AAAA-MM-DD`; cuando el orden día/mes no es ambiguo también se recupera `MM/DD/AAAA`. Las fechas con barras que admiten ambos órdenes se interpretan como `DD/MM/AAAA`. Las fechas inválidas se reportan como inconsistencias y bloquean la confirmación, en lugar de guardarse vacías. La API serializa las fechas como `AAAA-MM-DD`.
 
@@ -278,7 +278,7 @@ Errores de carga:
 {"estado":"ERROR","error":"El archivo debe tener formato Excel (.xlsx o .xls)."}
 ```
 
-`POST /estudiantes/confirmar-carga` no recibe cuerpo:
+`POST /api/estudiantes/confirmar-carga` no recibe cuerpo:
 
 ```json
 // Response 201
@@ -330,14 +330,6 @@ Errores de carga:
 // Response 404/409
 {"error":"La carga no existe."}
 {"error":"La carga ya fue eliminada."}
-```
-
-`POST /api/base-datos/reiniciar`:
-
-```json
-// Request: {}
-// Response 200
-{"estado":"Reiniciada","mensaje":"La base de datos fue reiniciada correctamente."}
 ```
 
 ## Dashboard e indicadores
@@ -413,6 +405,7 @@ Con `tipo=detalle`, el response incluye las columnas y filas solicitadas:
 |---|---|---|
 | `GET /api/correcciones/reporte-activo` | — | Reporte activo o `{"reporte":null,"id_carga":null}`. |
 | `GET /api/correcciones/inconsistencias` | `limite` 1..500 | Grupos y totales de inconsistencias. |
+| `GET /api/correcciones/reporte-activo/detalle` | `indice`, `pagina`, `limite` | Detalle paginado de una categoría del archivo activo. |
 | `POST /api/correcciones/reporte-validacion` | JSON `{archivo, reporte}` | Guarda reporte. |
 | `PUT /api/correcciones/reporte-validacion/correccion` | `{campo, valor, motivo}` | Registra corrección pendiente y auditoría. |
 | `GET /api/correcciones/inconsistencias/detalle` | `tabla`, `campo` | Registros afectados. |
@@ -453,8 +446,9 @@ Con reporte:
 // Response 200
 {"total":1,"tipos":1,
  "inconsistencias":[{
-   "clave":"archivo:0","tabla":"archivo","campo":"nombres",
+   "clave":"archivo:0","indice":0,"tabla":"archivo","campo":"nombres",
    "etiqueta":"nombres","severidad":"CRÍTICO","cantidad":1,
+   "mensaje":"Nombres obligatorios vacíos",
    "muestra":[],"origen":"archivo","archivo":"estudiantes.xlsx",
    "detalle_disponible":true,"id_carga":1
  }],
@@ -463,6 +457,11 @@ Con reporte:
  "id_carga":1,"estado":"en_correccion"}],
  "id_carga":1}
 ```
+
+`GET /api/correcciones/reporte-activo/detalle?indice=0&pagina=1&limite=100`
+devuelve hasta 100 registros, con su fila Excel, valor detectado y mensaje.
+Los detalles se conservan en la base de datos; `localStorage` contiene solo la
+vista previa y el resumen necesarios para restaurar Carga.
 
 `POST /api/correcciones/reporte-validacion`:
 

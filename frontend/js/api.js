@@ -1,11 +1,5 @@
-const API_BASE_URL = ["localhost", "127.0.0.1", "::1"].includes(
-    window.location.hostname
-)
-    ? "http://127.0.0.1:5000"
-    : `${window.location.origin}/dataunmsm`;
-
 const API = {
-    BASE_URL: API_BASE_URL,
+    BASE_URL: "http://127.0.0.1:5000",
 
     url(ruta) {
         const base = this.BASE_URL.replace(/\/+$/, "");
@@ -18,14 +12,15 @@ const API = {
             this.url(ruta),
             {cache: "no-store"}
         );
+        const cuerpo = await respuesta.json().catch(() => ({}));
 
         if (!respuesta.ok) {
             throw new Error(
-                `Error ${respuesta.status} en ${ruta}`
+                cuerpo.error || `Error ${respuesta.status} en ${ruta}`
             );
         }
 
-        return respuesta.json();
+        return cuerpo;
     },
 
     async post(ruta) {
@@ -131,25 +126,25 @@ const API = {
 
     analizarExcel(archivo) {
         return this.postArchivo(
-            "/estudiantes/cargar-excel",
+            "/api/estudiantes/cargar-excel",
             archivo
         );
     },
 
     confirmarCarga() {
-        return this.post("/estudiantes/confirmar-carga");
+        return this.post("/api/estudiantes/confirmar-carga");
     },
 
     // Estudiantes
     getEstudiantes(page = 1, perPage = 20) {
         return this.get(
-            `/estudiantes?page=${page}&per_page=${perPage}`
+            `/api/estudiantes?page=${page}&per_page=${perPage}`
         );
     },
 
     getEstudiante(id) {
         return this.get(
-            `/estudiantes/${encodeURIComponent(id)}`
+            `/api/estudiantes/${encodeURIComponent(id)}`
         );
     },
 
@@ -161,11 +156,11 @@ const API = {
                 )
             )
         );
-        return this.get(`/consultas/estudiantes?${query.toString()}`);
+        return this.get(`/api/consultas/estudiantes?${query.toString()}`);
     },
 
     opcionesConsulta() {
-        return this.get("/consultas/opciones");
+        return this.get("/api/consultas/opciones");
     },
 
     // Dashboard
@@ -208,10 +203,6 @@ const API = {
         return this.get(`/api/cargas?limite=${limite}`);
     },
 
-    reiniciarBaseDatos() {
-        return this.post("/api/base-datos/reiniciar");
-    },
-
     eliminarCarga(id) {
         return this.delete(`/api/cargas/${encodeURIComponent(id)}`);
     },
@@ -222,6 +213,15 @@ const API = {
 
     getReporteActivo() {
         return this.get("/api/correcciones/reporte-activo");
+    },
+
+    getDetalleReporteActivo(indice, pagina = 1, limite = 100) {
+        const query = new URLSearchParams({
+            indice: String(indice),
+            pagina: String(pagina),
+            limite: String(limite)
+        });
+        return this.get(`/api/correcciones/reporte-activo/detalle?${query}`);
     },
 
     descartarAnalisis() {

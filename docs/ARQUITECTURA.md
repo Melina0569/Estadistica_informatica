@@ -11,7 +11,7 @@ flowchart LR
   A --> XLSX[Excel mediante pandas/openpyxl]
 ```
 
-El frontend define la URL base según el host en `frontend/js/api.js` y utiliza `fetch`. Flask limita CORS a los orígenes de `CORS_ALLOWED_ORIGINS`; si frontend y API comparten origen, el navegador no requiere CORS. SQLAlchemy construye la URL PostgreSQL desde variables de entorno.
+El frontend consume las rutas `/api/...` desde el origen actual mediante `fetch`. Flask limita CORS a los orígenes de `CORS_ALLOWED_ORIGINS`; si frontend y API comparten origen, el navegador no requiere CORS. SQLAlchemy construye la URL PostgreSQL desde variables de entorno.
 
 ## Capas y flujo
 
@@ -47,9 +47,9 @@ Los archivos de rutas `docentes.py`, `egresados.py`, `titulados.py` y `administr
 
 - **Autenticación y autorización:** No se identificó una capa de autenticación o autorización en el código revisado. Se requiere verificar este aspecto antes del despliegue en producción.
 
-- **CORS:** La aplicación permite solo los orígenes de `CORS_ALLOWED_ORIGINS`; para producción se configura `https://ogpl.unmsm.edu.pe`. La aplicación debe servirse detrás de HTTPS y un proxy que reenvíe `/dataunmsm/` a Flask, quitando el prefijo.
+- **CORS:** La aplicación permite solo los orígenes de `CORS_ALLOWED_ORIGINS`; para producción se configura `https://ogpl.unmsm.edu.pe`. La aplicación debe servirse detrás de HTTPS y un proxy que reenvíe `/api/` a Flask conservando el prefijo.
 
-- **URL del backend:** El frontend utiliza `https://ogpl.unmsm.edu.pe/dataunmsm`, definida en `frontend/js/api.js`. Para desarrollo local, se puede usar `http://127.0.0.1:5000`.
+- **URL del backend:** Las rutas API se publican desde el origen del frontend, bajo `/api`; para desarrollo local, se puede usar `http://127.0.0.1:5000/api`.
 
 - **Inicialización de la base de datos:** Durante el arranque se ejecutan operaciones de creación o modificación del esquema. Se recomienda evaluar el uso de migraciones controladas mediante Flask-Migrate/Alembic.
 

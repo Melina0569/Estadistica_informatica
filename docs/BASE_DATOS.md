@@ -23,7 +23,7 @@ El código usa PostgreSQL mediante `postgresql+psycopg2`, SQLAlchemy y Flask-SQL
 | `matricula` | `id_matricula` | periodo, régimen, ciclo, créditos, promedio, ranking, `id_ingreso` | N:1 ingreso |
 | `historial_cargas` | `id_carga` | archivo, fecha, filas, procesados, inconsistencias, estado, observaciones, `archivo_contenido` | 1:N cambios; 1:1 reporte |
 | `historial_cargas_cambios` | `id_cambio` | carga, tabla, clave, operación, snapshots JSON | N:1 historial |
-| `reportes_validacion` | `id_reporte` | carga, archivo, huella, filas, inconsistencias, resúmenes JSON, estado | 1:1 historial |
+| `reportes_validacion` | `id_reporte` | carga, archivo, huella, filas, cantidades, resumen JSON, detalle de inconsistencias JSON, estado | 1:1 historial |
 | `correcciones_reportes` | `id_correccion` | carga, archivo, huella, campo, valor, motivo | N:1 historial |
 | `auditoria_correcciones` | `id_auditoria` | tabla, registro, campo, anterior, nuevo, motivo, usuario, fecha | Registro independiente |
 | `documentos_pendientes` | `id_documento` | alumno, tipo, descripción, responsable, estado, fecha límite | Sin FK declarada |
@@ -41,4 +41,4 @@ erDiagram
   HISTORIAL_CARGAS ||--|| REPORTES_VALIDACION : genera
 ```
 
-`app.py` añade columnas con `ALTER TABLE IF NOT EXISTS`, entre ellas `correcciones_pendientes`, `huella_archivo`, `archivo_contenido`, `id_carga` y `estado`. Los tipos y nulabilidad exactos son los declarados en los modelos y esas sentencias.
+`app.py` añade columnas con `ALTER TABLE IF NOT EXISTS`, entre ellas `correcciones_pendientes`, `detalle_inconsistencias`, `huella_archivo`, `archivo_contenido`, `id_carga` y `estado`. El reporte conserva los detalles en el backend; el frontend consulta los registros por páginas y guarda únicamente el resumen. Los tipos y nulabilidad exactos son los declarados en los modelos y esas sentencias.

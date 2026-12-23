@@ -18,7 +18,7 @@ No existe login implementado en el código, por lo que el acceso actual no disti
 5. Confirmar la carga cuando el reporte esté apto.
 6. Revisar el historial de cargas y el resultado en el dashboard.
 
-El análisis inicial no inserta las filas finales; `POST /estudiantes/confirmar-carga` es el paso de confirmación.
+El análisis inicial no inserta las filas finales; `POST /api/estudiantes/confirmar-carga` es el paso de confirmación.
 
 ## Consultas
 
@@ -38,7 +38,7 @@ El módulo permite filtrar por facultad, periodo y otras dimensiones soportadas 
 
 ## Operaciones administrativas
 
-El historial permite consultar cargas y solicitar eliminación/reversión. `POST /api/base-datos/reiniciar` elimina datos mediante `TRUNCATE ... CASCADE`; debe considerarse una operación destructiva y no ejecutarse sin un backup y autorización operativa.
+El historial permite consultar cargas y solicitar eliminación o reversión de cargas individuales.
 
 ## Limitaciones verificadas
 

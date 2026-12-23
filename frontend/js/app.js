@@ -410,41 +410,6 @@ async function eliminarCarga(id, nombre) {
   }
 }
 
-async function reiniciarBaseDatos() {
-  const confirmado = window.confirm(
-    "Esta acción eliminará TODOS los registros y el historial de cargas. " +
-    "No se puede deshacer. ¿Desea continuar?"
-  );
-
-  if (!confirmado) return;
-
-  const confirmacionFinal = window.prompt(
-    "Para confirmar, escriba REINICIAR:"
-  );
-
-  if (confirmacionFinal !== "REINICIAR") return;
-
-  const boton = $("reiniciar-base-datos-btn");
-  if (boton) {
-    boton.disabled = true;
-    boton.setAttribute("aria-busy", "true");
-  }
-
-  try {
-    await API.reiniciarBaseDatos();
-    window.alert("La base de datos y el historial fueron reiniciados.");
-    await cargarDashboard();
-  } catch (error) {
-    console.error("Error al reiniciar la base de datos:", error);
-    window.alert(error.message || "No se pudo reiniciar la base de datos.");
-  } finally {
-    if (boton) {
-      boton.disabled = false;
-      boton.removeAttribute("aria-busy");
-    }
-  }
-}
-
 let archivos = [];
 
 function pintarTabla(lista) {
@@ -531,11 +496,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     iniciarCarruselTiposPlanilla();
 
     if ($("files-tbody")) {
-        $("reiniciar-base-datos-btn")?.addEventListener(
-            "click",
-            reiniciarBaseDatos
-        );
-
         $("table-search-input").addEventListener(
             "input",
             filtrarTabla

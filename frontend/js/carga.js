@@ -73,18 +73,18 @@ function guardarReporte(reporte, archivo) {
         estado: reporte.estado,
         total_filas: reporte.total_filas,
         total_inconsistencias: reporte.total_inconsistencias,
-        inconsistencias: reporte.inconsistencias,
-        resumen_inconsistencias: reporte.resumen_inconsistencias,
+        resumen_inconsistencias: Array.isArray(reporte.resumen_inconsistencias)
+            ? reporte.resumen_inconsistencias.map(
+                ({filas, ...resumen}) => resumen
+            )
+            : [],
         correcciones_aplicadas: reporte.correcciones_aplicadas,
         siguiente_paso: reporte.siguiente_paso,
         vista_previa: reporte.vista_previa,
         id_carga: reporte.id_carga
     };
 
-    // Las correcciones automáticas y el detalle completo pueden contener
-    // miles de registros; solo se necesita este resumen para restaurar la vista.
     try {
-        localStorage.removeItem(CLAVE_REPORTE_CARGA);
         localStorage.setItem(CLAVE_REPORTE_CARGA, JSON.stringify({
             reporte: reportePersistible,
             archivo: {
@@ -94,8 +94,13 @@ function guardarReporte(reporte, archivo) {
             },
             guardadoEn: new Date().toISOString()
         }));
+        return true;
     } catch (error) {
         console.error("No se pudo guardar el resumen del análisis:", error);
+        resultadoMensaje.className = "carga-message visible";
+        resultadoMensaje.textContent =
+            "El análisis quedó guardado en el servidor, pero no se pudo guardar la copia local. Podrás recuperarlo al volver a cargar la página.";
+        return false;
     }
 }
 
@@ -104,12 +109,11 @@ function eliminarReporteGuardado() {
 }
 
 function restaurarReporteGuardado() {
-    const guardado = localStorage.getItem(CLAVE_REPORTE_CARGA);
-    if (!guardado) return;
-
     try {
+        const guardado = localStorage.getItem(CLAVE_REPORTE_CARGA);
+        if (!guardado) return false;
         const datos = JSON.parse(guardado);
-        if (!datos.reporte || !datos.archivo?.name) return;
+        if (!datos.reporte || !datos.archivo?.name) return false;
         ultimoReporte = datos.reporte;
         mostrarArchivo(datos.archivo);
         mostrarResultado(
@@ -119,9 +123,15 @@ function restaurarReporteGuardado() {
         );
         renderizarReporte(datos.reporte, datos.archivo);
         confirmarBtn.disabled = datos.reporte.estado !== "APTO";
+        return true;
     } catch (error) {
         console.error("No se pudo restaurar el análisis guardado:", error);
-        eliminarReporteGuardado();
+        mostrarResultado(
+            {},
+            "No se pudo recuperar el análisis guardado en este navegador.",
+            "error"
+        );
+        return false;
     }
 }
 
@@ -244,15 +254,15 @@ function mostrarResultado(reporte, mensaje, tipo) {
 }
 
 function renderizarReporte(reporte, archivo) {
-    const problemas = Array.isArray(reporte.inconsistencias)
-        ? reporte.inconsistencias
-        : [];
-    const totalProblemas = Number.isFinite(Number(reporte.total_inconsistencias))
-        ? Number(reporte.total_inconsistencias)
-        : problemas.length;
     const resumenProblemas = Array.isArray(reporte.resumen_inconsistencias)
         ? reporte.resumen_inconsistencias
         : [];
+    const totalProblemas = Number.isFinite(Number(reporte.total_inconsistencias))
+        ? Number(reporte.total_inconsistencias)
+        : resumenProblemas.reduce(
+            (total, problema) => total + Number(problema.cantidad || 0),
+            0
+        );
     const correccionesAplicadas = Array.isArray(reporte.correcciones_aplicadas)
         ? reporte.correcciones_aplicadas
         : [];
@@ -556,7 +566,7 @@ limpiarBtn.addEventListener("click", async () => {
 async function restaurarReporteDesdeBackend() {
     try {
         const respuesta = await API.getReporteActivo();
-        if (!respuesta.reporte) return;
+        if (!respuesta.reporte) return {restaurado: false, error: null};
         const archivo = {
             name: respuesta.archivo,
             size: 0,
@@ -575,7 +585,6 @@ async function restaurarReporteDesdeBackend() {
             }
         }
         ultimoReporte = reporte;
-        guardarReporte(reporte, archivo);
         mostrarArchivo(archivo);
         mostrarResultado(
             reporte,
@@ -585,14 +594,27 @@ async function restaurarReporteDesdeBackend() {
             reporte.estado === "APTO" ? "ok" : "error"
         );
         renderizarReporte(reporte, archivo);
+        guardarReporte(reporte, archivo);
         confirmarBtn.disabled = reporte.estado !== "APTO";
+        return {restaurado: true, error: null};
     } catch (error) {
         console.error("No se pudo restaurar el análisis desde el backend:", error);
+        return {restaurado: false, error};
     }
 }
 
-restaurarReporteDesdeBackend().then(() => {
-    if (!ultimoReporte) restaurarReporteGuardado();
+restaurarReporteDesdeBackend().then(({restaurado, error}) => {
+    if (restaurado) return;
+    const copiaLocalRestaurada = restaurarReporteGuardado();
+    if (error) {
+        mostrarResultado(
+            copiaLocalRestaurada ? ultimoReporte : {},
+            copiaLocalRestaurada
+                ? `Se muestra la copia local, pero no se pudo recuperar el estado del servidor: ${error.message}`
+                : `No se pudo recuperar el análisis desde el servidor: ${error.message}`,
+            "error"
+        );
+    }
 });
 
 if (new URLSearchParams(window.location.search).get("reanalizar") === "1") {

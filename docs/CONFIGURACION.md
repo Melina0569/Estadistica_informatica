@@ -16,25 +16,22 @@ El archivo existente contiene una contraseña real de desarrollo; no se reproduc
 
 ## Configuración de frontend
 
-`frontend/js/api.js` fija:
+`frontend/js/api.js` genera llamadas con rutas absolutas desde el origen actual, todas bajo `/api`:
 
 ```js
-const API_BASE_URL = ["localhost", "127.0.0.1", "::1"].includes(
-  window.location.hostname
-)
-  ? "http://127.0.0.1:5000"
-  : `${window.location.origin}/dataunmsm`;
+API.BASE_URL = "";
+API.get("/api/estudiantes");
 ```
 
-La URL se selecciona según el host desde el que se abre el frontend. Las llamadas normalizan las rutas para que exista exactamente una barra entre la base y el endpoint. En producción, el proxy inverso debe publicar la API bajo `/dataunmsm` y quitar ese prefijo al reenviar las peticiones a Flask.
+El proxy inverso debe reenviar `/api/` a Flask conservando el prefijo, y servir los archivos del frontend bajo `/dataunmsm/frontend/`.
 
 El backend limita CORS a `CORS_ALLOWED_ORIGINS`, una lista de orígenes separados por comas (esquema, host y puerto; sin rutas). Por defecto permite `https://ogpl.unmsm.edu.pe`, `http://127.0.0.1:5500` y `http://localhost:5500`. Si defines la variable en `.env`, incluye el origen exacto del servidor estático local; los cambios requieren reiniciar Flask. En producción, define solo el origen público porque las peticiones son same-origin y no requieren CORS.
 
 No hay endpoints que requieran tokens. El frontend envía `Content-Type: application/json` en POST/PUT/PATCH JSON, multipart al subir archivos, y no envía `Authorization`.
 
-## Publicación bajo `/dataunmsm`
+## Publicación de frontend y API
 
-El servidor HTTPS debe servir los estáticos del directorio `frontend` y reenviar las peticiones de API a Flask quitando el prefijo `/dataunmsm`. Ejemplo para Nginx (reemplaza la ruta del alias por la ubicación real del repositorio):
+El servidor HTTPS debe servir los estáticos del directorio `frontend` bajo `/dataunmsm` y reenviar únicamente las rutas `/api/` a Flask sin reescribirlas. Ejemplo para Nginx (reemplaza la ruta del alias por la ubicación real del repositorio):
 
 ```nginx
 location = /dataunmsm {
@@ -50,8 +47,12 @@ location ^~ /dataunmsm/frontend/ {
     index index.html;
 }
 
-location /dataunmsm/ {
-    proxy_pass http://127.0.0.1:5000/;
+location = /api {
+    return 301 /api/;
+}
+
+location ^~ /api/ {
+    proxy_pass http://127.0.0.1:5000;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -136,6 +136,21 @@ function claveIngresoUniversitario(ingreso) {
   ].map(normalizarValorIngreso).join("|");
 }
 
+function claveIngresoSinPeriodo(ingreso) {
+  const campos = [
+    ingreso.programa,
+    ingreso.facultad,
+    ingreso.cod_prog,
+    ingreso.especialidad,
+    ingreso.codigo_especialidad,
+    ingreso.tipo_preparacion,
+    ingreso.modalidad_ingreso,
+    ingreso.sede,
+  ].map(normalizarValorIngreso);
+
+  return campos.some(Boolean) ? campos.join("|") : "";
+}
+
 function normalizarValorIngreso(valor) {
   const normalizado = String(valor ?? "")
     .normalize("NFD")
@@ -151,7 +166,21 @@ function normalizarValorIngreso(valor) {
 
 function ingresosUnicos(ingresos) {
   const vistos = new Set();
+  const ingresosConPeriodo = new Set(
+    ingresos
+      .filter((ingreso) => normalizarValorIngreso(ingreso.periodo_ingreso))
+      .map(claveIngresoSinPeriodo)
+      .filter(Boolean)
+  );
+
   return ingresos.filter((ingreso) => {
+    if (
+      !normalizarValorIngreso(ingreso.periodo_ingreso)
+      && ingresosConPeriodo.has(claveIngresoSinPeriodo(ingreso))
+    ) {
+      return false;
+    }
+
     const clave = claveIngresoUniversitario(ingreso);
     if (vistos.has(clave)) {
       return false;
