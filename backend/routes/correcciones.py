@@ -1,3 +1,4 @@
+import io
 from datetime import datetime
 
 from flask import Blueprint, jsonify, request
@@ -14,7 +15,11 @@ from models.estudiantes import Estudiante, Ingreso, Matricula
 from models.historial_cargas import HistorialCarga
 
 
-correcciones_bp = Blueprint("correcciones_bp", __name__)
+correcciones_bp = Blueprint(
+    "correcciones_bp",
+    __name__,
+    url_prefix="/api",
+)
 
 MODELOS_CORREGIBLES = {
     "estudiante": (Estudiante, "id_codigo_alumno", {
@@ -66,10 +71,108 @@ def _carga_activa():
         .first()
     )
 
+
+def _error_reporte_inconsistente(carga, reporte):
+    cantidad_historial = int(carga.inconsistencias or 0)
+    cantidad_reporte = int(reporte.total_inconsistencias or 0)
+    cantidad_resumen = sum(
+        int(item.get("cantidad") or 0)
+        for item in (reporte.resumen_inconsistencias or [])
+    )
+    if cantidad_historial != cantidad_reporte or cantidad_reporte != cantidad_resumen:
+        return (
+            "El reporte de validación no coincide con el historial de la carga "
+            f"{carga.id_carga} (historial: {cantidad_historial}, "
+            f"reporte: {cantidad_reporte}, categorías: {cantidad_resumen}). "
+            "Vuelve a analizar el archivo para regenerar el reporte."
+        )
+    return None
+
+
+def _reconstruir_reporte_desde_archivo(carga, reporte):
+    if not carga.archivo_contenido:
+        return "La carga no conserva el archivo original para regenerar el reporte."
+
+    try:
+        import pandas as pd
+
+        from routes.estudiantes import (
+            _aplicar_correcciones_pendientes,
+            _dtype_lectura_excel,
+            _limpiar_dataframe,
+            _validar_columnas_presentes,
+            analizar_calidad_datos,
+            normalizar_colegios_automaticamente,
+        )
+
+        df = pd.read_excel(
+            io.BytesIO(carga.archivo_contenido),
+            dtype=_dtype_lectura_excel(),
+        )
+        df.columns = df.columns.str.strip()
+        if df.empty:
+            return "El archivo original está vacío."
+        faltantes = _validar_columnas_presentes(df)
+        if faltantes:
+            return "Faltan columnas requeridas: " + ", ".join(faltantes)
+
+        df = _aplicar_correcciones_pendientes(carga.id_carga, df)
+        df = _limpiar_dataframe(df)
+        df, _ = normalizar_colegios_automaticamente(df)
+        df = df.astype(object).where(df.notna(), None)
+        resultado = analizar_calidad_datos(df)
+        if resultado["total_inconsistencias"] != carga.inconsistencias:
+            return (
+                "El archivo reanalizado no coincide con el historial "
+                f"({resultado['total_inconsistencias']} vs "
+                f"{carga.inconsistencias})."
+            )
+
+        reporte.total_filas = len(df)
+        reporte.total_inconsistencias = resultado["total_inconsistencias"]
+        reporte.resumen_inconsistencias = [
+            {clave: valor for clave, valor in item.items() if clave != "filas"}
+            for item in resultado["resumen_inconsistencias"]
+        ]
+        reporte.detalle_inconsistencias = resultado["inconsistencias"]
+        reporte.estado = (
+            "en_correccion"
+            if resultado["estado"] == "NO_APTO"
+            else "apta"
+        )
+        db.session.commit()
+        return None
+    except Exception as error:
+        db.session.rollback()
+        return f"No se pudo regenerar el detalle desde el archivo: {error}"
+
+
+def _validar_o_reconstruir_reporte(carga, reporte):
+    error = _error_reporte_inconsistente(carga, reporte)
+    if not error:
+        resumen = reporte.resumen_inconsistencias or []
+        tiene_filas_legacy = any(
+            isinstance(item.get("filas"), list) for item in resumen
+        )
+        if (
+            int(reporte.total_inconsistencias or 0) > 0
+            and not reporte.detalle_inconsistencias
+            and not tiene_filas_legacy
+        ):
+            error = "El reporte no conserva el detalle de las inconsistencias."
+        else:
+            return None
+
+    error_reconstruccion = _reconstruir_reporte_desde_archivo(carga, reporte)
+    if error_reconstruccion:
+        return f"{error} {error_reconstruccion}"
+    return _error_reporte_inconsistente(carga, reporte)
+
+
 ESTADOS_ACTIVOS = ("Analizada", "En corrección", "Apta")
 
 
-@correcciones_bp.post("/api/correcciones/descartar-analisis")
+@correcciones_bp.post("/correcciones/descartar-analisis")
 def descartar_analisis():
     try:
         cargas = HistorialCarga.query.filter(
@@ -90,12 +193,15 @@ def descartar_analisis():
             "detalle": str(error),
         }), 500
 
-@correcciones_bp.get("/api/correcciones/reporte-activo")
+@correcciones_bp.get("/correcciones/reporte-activo")
 def reporte_activo():
     carga = _carga_activa()
     if not carga:
         return jsonify({"reporte": None, "id_carga": None})
     reporte = ReporteValidacion.query.filter_by(id_carga=carga.id_carga).first()
+    error = _validar_o_reconstruir_reporte(carga, reporte) if reporte else None
+    if error:
+        return jsonify({"error": error}), 409
     return jsonify({
         "id_carga": carga.id_carga,
         "archivo": carga.nombre_archivo,
@@ -109,7 +215,7 @@ def reporte_activo():
     })
 
 
-@correcciones_bp.get("/api/correcciones/inconsistencias")
+@correcciones_bp.get("/correcciones/inconsistencias")
 def listar_inconsistencias():
     limite = min(max(request.args.get("limite", 100, type=int), 1), 500)
     grupos = []
@@ -118,14 +224,23 @@ def listar_inconsistencias():
         ReporteValidacion.query.filter_by(id_carga=carga.id_carga).first()
         if carga else None
     )
+    error = (
+        _validar_o_reconstruir_reporte(carga, reporte)
+        if carga and reporte else None
+    )
+    if error:
+        return jsonify({"error": error}), 409
 
     if reporte:
         grupos = [{
             "clave": f"archivo:{indice}",
+            "indice": indice,
             "tabla": "archivo",
             "campo": item.get("campo", ""),
             "etiqueta": item.get("campo", "Inconsistencia del archivo"),
             "severidad": item.get("tipo", "CRÍTICO"),
+            "mensaje": item.get("mensaje", ""),
+            "sugerencia": item.get("sugerencia"),
             "cantidad": item.get("cantidad", 0),
             "muestra": [],
             "origen": "archivo",
@@ -151,7 +266,64 @@ def listar_inconsistencias():
     })
 
 
-@correcciones_bp.post("/api/correcciones/reporte-validacion")
+@correcciones_bp.get("/correcciones/reporte-activo/detalle")
+def detalle_reporte_activo():
+    indice = request.args.get("indice", type=int)
+    pagina = max(request.args.get("pagina", 1, type=int), 1)
+    limite = min(max(request.args.get("limite", 100, type=int), 1), 100)
+    if indice is None:
+        return jsonify({"error": "El índice de la categoría es obligatorio."}), 400
+
+    carga = _carga_activa()
+    reporte = (
+        ReporteValidacion.query.filter_by(id_carga=carga.id_carga).first()
+        if carga else None
+    )
+    if not reporte:
+        return jsonify({"error": "No hay un reporte de archivo pendiente."}), 404
+    error = _validar_o_reconstruir_reporte(carga, reporte)
+    if error:
+        return jsonify({"error": error}), 409
+
+    resumen = reporte.resumen_inconsistencias or []
+    if indice < 0 or indice >= len(resumen):
+        return jsonify({"error": "La categoría solicitada no existe en el reporte activo."}), 404
+
+    categoria = resumen[indice]
+    detalles = reporte.detalle_inconsistencias or []
+    if detalles:
+        detalles = [
+            item for item in detalles
+            if item.get("campo") == categoria.get("campo")
+            and item.get("tipo") == categoria.get("tipo")
+            and item.get("mensaje") == categoria.get("mensaje")
+        ]
+        if not detalles:
+            return jsonify({"error": "No se encontró el detalle almacenado para esta categoría."}), 409
+    else:
+        filas = categoria.get("filas")
+        if not isinstance(filas, list):
+            return jsonify({"error": "El reporte no contiene el detalle de esta categoría."}), 409
+        detalles = [{"fila_excel": fila} for fila in filas]
+    detalles.sort(key=lambda item: item.get("fila_excel") or 0)
+
+    inicio = (pagina - 1) * limite
+    return jsonify({
+        "campo": categoria.get("campo", ""),
+        "tipo": categoria.get("tipo", ""),
+        "mensaje": categoria.get("mensaje", ""),
+        "sugerencia": categoria.get("sugerencia"),
+        "cantidad": int(categoria.get("cantidad") or len(detalles)),
+        "total_filas": len(detalles),
+        "pagina": pagina,
+        "limite": limite,
+        "paginas": (len(detalles) + limite - 1) // limite,
+        "registros": detalles[inicio:inicio + limite],
+        "id_carga": reporte.id_carga,
+    })
+
+
+@correcciones_bp.post("/correcciones/reporte-validacion")
 def guardar_reporte_validacion():
     datos = request.get_json(silent=True) or {}
     archivo = str(datos.get("archivo", "")).strip()
@@ -190,7 +362,7 @@ def guardar_reporte_validacion():
     return jsonify({"mensaje": "Reporte de validación actualizado."})
 
 
-@correcciones_bp.put("/api/correcciones/reporte-validacion/correccion")
+@correcciones_bp.put("/correcciones/reporte-validacion/correccion")
 def guardar_correccion_reporte():
     datos = request.get_json(silent=True) or {}
     campo = str(datos.get("campo", "")).strip()
@@ -208,11 +380,17 @@ def guardar_correccion_reporte():
         return jsonify({"error": "No hay un reporte de archivo pendiente."}), 404
     
     filas_afectadas = sorted({
-        fila
-        for item in (reporte.resumen_inconsistencias or [])
-        if item.get("campo") == campo
-        for fila in (item.get("filas") or [])
+        item.get("fila_excel")
+        for item in (reporte.detalle_inconsistencias or [])
+        if item.get("campo") == campo and item.get("fila_excel") is not None
     })
+    if not filas_afectadas:
+        filas_afectadas = sorted({
+            fila
+            for item in (reporte.resumen_inconsistencias or [])
+            if item.get("campo") == campo
+            for fila in (item.get("filas") or [])
+        })
 
     existente = CorreccionReporte.query.filter_by(
         nombre_archivo=reporte.nombre_archivo,
@@ -251,6 +429,10 @@ def guardar_correccion_reporte():
         if item.get("campo") != campo
     ]
     reporte.resumen_inconsistencias = pendientes
+    reporte.detalle_inconsistencias = [
+        item for item in (reporte.detalle_inconsistencias or [])
+        if item.get("campo") != campo
+    ]
     reporte.total_inconsistencias = sum(
         int(item.get("cantidad") or 0) for item in pendientes
     )
@@ -277,7 +459,7 @@ def guardar_correccion_reporte():
     })
 
 
-@correcciones_bp.get("/api/correcciones/inconsistencias/detalle")
+@correcciones_bp.get("/correcciones/inconsistencias/detalle")
 def detalle_inconsistencias():
     tabla = request.args.get("tabla", "").strip()
     campo = request.args.get("campo", "").strip()
@@ -303,7 +485,7 @@ def detalle_inconsistencias():
     } for fila in filas]})
 
 
-@correcciones_bp.put("/api/correcciones/registro")
+@correcciones_bp.put("/correcciones/registro")
 def corregir_registro():
     datos = request.get_json(silent=True) or {}
     tabla = str(datos.get("tabla", "")).strip()
@@ -358,7 +540,7 @@ def corregir_registro():
     return jsonify({"mensaje": "Corrección guardada y auditada."})
 
 
-@correcciones_bp.put("/api/correcciones/registros")
+@correcciones_bp.put("/correcciones/registros")
 def corregir_registros():
     datos = request.get_json(silent=True) or {}
     correcciones = datos.get("correcciones")
@@ -408,7 +590,7 @@ def corregir_registros():
     return jsonify({"mensaje": f"{len(cambios)} corrección(es) guardada(s) y auditada(s)."})
 
 
-@correcciones_bp.get("/api/correcciones/auditoria")
+@correcciones_bp.get("/correcciones/auditoria")
 def listar_auditoria():
     pagina = max(request.args.get("pagina", 1, type=int), 1)
     por_pagina = 10
@@ -461,7 +643,7 @@ def listar_auditoria():
     })
 
 
-@correcciones_bp.get("/api/correcciones/documentos")
+@correcciones_bp.get("/correcciones/documentos")
 def listar_documentos():
     documentos = DocumentoPendiente.query.order_by(DocumentoPendiente.creado_en.desc()).limit(300).all()
     return jsonify({"documentos": [{
@@ -475,7 +657,7 @@ def listar_documentos():
     } for item in documentos]})
 
 
-@correcciones_bp.post("/api/correcciones/documentos")
+@correcciones_bp.post("/correcciones/documentos")
 def crear_documento():
     datos = request.get_json(silent=True) or {}
     tipo = str(datos.get("tipo_documento", "")).strip()
@@ -498,7 +680,7 @@ def crear_documento():
     return jsonify({"id": documento.id_documento, "mensaje": "Documento pendiente registrado."}), 201
 
 
-@correcciones_bp.patch("/api/correcciones/documentos/<int:id_documento>")
+@correcciones_bp.patch("/correcciones/documentos/<int:id_documento>")
 def actualizar_documento(id_documento):
     documento = db.session.get(DocumentoPendiente, id_documento)
     if not documento:

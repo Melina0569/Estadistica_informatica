@@ -16,7 +16,7 @@ from models.estudiantes import (
 from models.historial_cargas import HistorialCarga, HistorialCargaCambio
 from models.correcciones import CorreccionReporte, ReporteValidacion
 
-estudiante_bp = Blueprint("estudiante_bp", __name__)
+estudiante_bp = Blueprint("estudiante_bp", __name__, url_prefix="/api")
 
 
 @estudiante_bp.route("/")
@@ -171,7 +171,7 @@ def serializar_matricula(matricula: Matricula, incluir_ingreso=True):
 def listar_estudiantes():
     """
     Devuelve todos los estudiantes con sus ingresos y matrículas anidados.
-    Soporta paginación opcional: /estudiantes?page=1&per_page=20
+    Soporta paginación opcional: /api/estudiantes?page=1&per_page=20
     """
     query = Estudiante.query.options(*opciones_estudiante())
 
@@ -776,12 +776,15 @@ def convertir_periodo(valor):
 
 
 def convertir_fecha(valor):
-    """Convierte una fecha de Excel a date."""
+    """Convierte fechas de Excel respetando el formato de origen."""
+
     if pd.isna(valor):
         return None
 
-    if isinstance(valor, datetime):
+    # Si Excel ya entrega un objeto de fecha
+    if isinstance(valor, (datetime, pd.Timestamp)):
         return valor.date()
+
     if isinstance(valor, date):
         return valor
 
@@ -789,26 +792,24 @@ def convertir_fecha(valor):
         return valor
 
     texto = valor.strip()
+
     if not texto:
         return None
 
-    try:
-        return datetime.fromisoformat(
-            texto.replace("Z", "+00:00")
-        ).date()
-    except ValueError:
-        pass
+    # Formato ISO: AAAA-MM-DD
+    if len(texto) == 10 and texto[4] == "-":
+        try:
+            return datetime.strptime(texto, "%Y-%m-%d").date()
+        except ValueError:
+            pass
 
+    # Formato clásico: DD/MM/AAAA
     formatos = (
-        "%Y/%m/%d",
-        "%Y.%m.%d",
         "%d/%m/%Y",
         "%d-%m-%Y",
         "%d.%m.%Y",
-        "%m/%d/%Y",
-        "%m-%d-%Y",
-        "%m.%d.%Y",
     )
+
     for formato in formatos:
         try:
             return datetime.strptime(texto, formato).date()
@@ -1489,7 +1490,11 @@ def _guardar_reporte_validacion(nombre_archivo, reporte, huella_archivo, conteni
         huella_archivo=huella_archivo,
         total_filas=reporte.get("total_filas", 0),
         total_inconsistencias=reporte["total_inconsistencias"],
-        resumen_inconsistencias=reporte["resumen_inconsistencias"],
+        resumen_inconsistencias=[
+            {clave: valor for clave, valor in item.items() if clave != "filas"}
+            for item in reporte["resumen_inconsistencias"]
+        ],
+        detalle_inconsistencias=reporte["inconsistencias"],
         estado="en_correccion" if reporte["estado"] == "NO_APTO" else "apta",
     ))
     db.session.commit()
@@ -2270,7 +2275,16 @@ def cargar_excel():
         # porque todavía estamos en la etapa de análisis.
         # ============================================================
 
-        return jsonify(reporte), 200
+        respuesta = {
+            clave: valor
+            for clave, valor in reporte.items()
+            if clave not in {"inconsistencias", "correcciones_automaticas"}
+        }
+        respuesta["resumen_inconsistencias"] = [
+            {clave: valor for clave, valor in item.items() if clave != "filas"}
+            for item in reporte["resumen_inconsistencias"]
+        ]
+        return jsonify(respuesta), 200
 
     # ================================================================
     # ERROR GENERAL
@@ -2399,6 +2413,10 @@ def confirmar_carga():
         reporte = analizar_calidad_datos(df)
 
         if reporte["estado"] != "APTO":
+            resumen = [
+                {clave: valor for clave, valor in item.items() if clave != "filas"}
+                for item in reporte.get("resumen_inconsistencias", [])
+            ]
             return jsonify({
                 "estado": "NO_APTO",
                 "mensaje": (
@@ -2406,14 +2424,12 @@ def confirmar_carga():
                     "presenta inconsistencias."
                 ),
                 "archivo": carga_activa.nombre_archivo,
-                "reporte": reporte,
-                "inconsistencias": reporte.get("inconsistencias", []),
-                "resumen_inconsistencias": reporte.get(
-                    "resumen_inconsistencias", []
-                ),
-                "correcciones_automaticas": (
-                    correcciones_automaticas
-                )
+                "reporte": {
+                    "estado": reporte["estado"],
+                    "total_inconsistencias": reporte["total_inconsistencias"],
+                    "resumen_inconsistencias": resumen,
+                },
+                "resumen_inconsistencias": resumen,
             }), 422
 
         # ============================================================

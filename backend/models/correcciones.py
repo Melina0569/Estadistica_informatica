@@ -47,6 +47,7 @@ class ReporteValidacion(db.Model):
     total_filas = db.Column(db.Integer, nullable=False, default=0)
     total_inconsistencias = db.Column(db.Integer, nullable=False, default=0)
     resumen_inconsistencias = db.Column(db.JSON, nullable=False, default=list)
+    detalle_inconsistencias = db.Column(db.JSON, nullable=False, default=list)
     correcciones_pendientes = db.Column(db.JSON, nullable=False, default=list)
     estado = db.Column(db.String(20), nullable=False, default="analizada")
     creado_en = db.Column(db.DateTime, nullable=False, default=datetime.now)

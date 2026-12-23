@@ -136,6 +136,157 @@ class EliminarCargaTests(unittest.TestCase):
         self.assertIsNone(db.session.get(Ingreso, ingreso_id))
         self.assertIsNone(db.session.get(Matricula, matricula_id))
 
+    def test_deletes_ingreso_created_and_modified_by_same_load(self):
+        carga = HistorialCarga(
+            nombre_archivo="carga.xlsx",
+            estado="Completado",
+        )
+        ingreso = Ingreso(
+            modalidad_ingreso="Regular",
+            tipo_preparacion=None,
+        )
+        db.session.add_all([carga, ingreso])
+        db.session.flush()
+
+        snapshot_creacion = _snapshot_modelo(ingreso)
+        ingreso.tipo_preparacion = "OTRO"
+        snapshot_modificacion = _snapshot_modelo(ingreso)
+        carga_id = carga.id_carga
+        ingreso_id = ingreso.id_ingreso
+
+        db.session.add_all([
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="creado",
+                valores_nuevos=snapshot_creacion,
+            ),
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="modificado",
+                valores_anteriores=snapshot_creacion,
+                valores_nuevos=snapshot_modificacion,
+            ),
+        ])
+        db.session.commit()
+
+        db.session.expire_all()
+        carga = db.session.get(HistorialCarga, carga_id)
+        carga.cambios.reverse()
+
+        _, status = eliminar_carga(carga_id)
+
+        self.assertEqual(status, 200)
+        self.assertIsNone(db.session.get(Ingreso, ingreso_id))
+
+    def test_restores_all_modifications_to_an_existing_ingreso(self):
+        carga = HistorialCarga(
+            nombre_archivo="carga.xlsx",
+            estado="Completado",
+        )
+        ingreso = Ingreso(
+            modalidad_ingreso="Regular",
+            tipo_preparacion=None,
+        )
+        db.session.add_all([carga, ingreso])
+        db.session.flush()
+
+        snapshot_original = _snapshot_modelo(ingreso)
+        ingreso.tipo_preparacion = "OTRO"
+        snapshot_primera_modificacion = _snapshot_modelo(ingreso)
+        ingreso.tipo_preparacion = "OTRO2"
+        snapshot_ultima_modificacion = _snapshot_modelo(ingreso)
+        carga_id = carga.id_carga
+        ingreso_id = ingreso.id_ingreso
+
+        db.session.add_all([
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="modificado",
+                valores_anteriores=snapshot_original,
+                valores_nuevos=snapshot_primera_modificacion,
+            ),
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="modificado",
+                valores_anteriores=snapshot_primera_modificacion,
+                valores_nuevos=snapshot_ultima_modificacion,
+            ),
+        ])
+        db.session.commit()
+
+        _, status = eliminar_carga(carga_id)
+
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            db.session.get(Ingreso, ingreso_id).tipo_preparacion,
+            None,
+        )
+
+    def test_preserves_created_ingreso_when_another_active_load_uses_it(self):
+        carga = HistorialCarga(
+            nombre_archivo="carga.xlsx",
+            estado="Completado",
+        )
+        carga_activa = HistorialCarga(
+            nombre_archivo="carga-posterior.xlsx",
+            estado="Completado",
+        )
+        ingreso = Ingreso(
+            modalidad_ingreso="Regular",
+            tipo_preparacion=None,
+        )
+        db.session.add_all([carga, carga_activa, ingreso])
+        db.session.flush()
+
+        snapshot_creacion = _snapshot_modelo(ingreso)
+        ingreso.tipo_preparacion = "OTRO"
+        snapshot_modificacion = _snapshot_modelo(ingreso)
+        carga_id = carga.id_carga
+        ingreso_id = ingreso.id_ingreso
+
+        db.session.add_all([
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="creado",
+                valores_nuevos=snapshot_creacion,
+            ),
+            HistorialCargaCambio(
+                id_carga=carga_id,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="modificado",
+                valores_anteriores=snapshot_creacion,
+                valores_nuevos=snapshot_modificacion,
+            ),
+            HistorialCargaCambio(
+                id_carga=carga_activa.id_carga,
+                tabla=Ingreso.__tablename__,
+                clave_registro=str(ingreso_id),
+                operacion="modificado",
+                valores_anteriores=snapshot_modificacion,
+                valores_nuevos=snapshot_modificacion,
+            ),
+        ])
+        db.session.commit()
+
+        _, status = eliminar_carga(carga_id)
+
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            db.session.get(Ingreso, ingreso_id).tipo_preparacion,
+            "OTRO",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

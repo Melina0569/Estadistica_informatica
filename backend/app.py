@@ -40,6 +40,15 @@ with app.app_context():
         "ADD COLUMN IF NOT EXISTS correcciones_pendientes JSON"
     ))
     db.session.execute(text(
+        "ALTER TABLE reportes_validacion "
+        "ADD COLUMN IF NOT EXISTS detalle_inconsistencias JSON"
+    ))
+    db.session.execute(text(
+        "UPDATE reportes_validacion "
+        "SET detalle_inconsistencias = '[]' "
+        "WHERE detalle_inconsistencias IS NULL"
+    ))
+    db.session.execute(text(
         "UPDATE reportes_validacion "
         "SET correcciones_pendientes = '[]' "
         "WHERE correcciones_pendientes IS NULL"

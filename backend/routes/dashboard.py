@@ -7,7 +7,7 @@ import pandas as pd
 from flask import Blueprint, jsonify, request, send_file
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
-from sqlalchemy import Numeric, func, or_, text
+from sqlalchemy import Numeric, func, or_
 
 from extensions import db
 from models.historial_cargas import HistorialCarga, HistorialCargaCambio
@@ -338,25 +338,6 @@ def _formatear_excel(archivo, datos, filtros, titulo):
         ])
         filtros_df.to_excel(escritor, index=False, sheet_name="Filtros")
     return archivo
-
-
-TABLAS_REINICIO = (
-    "historial_cargas_cambios",
-    "historial_cargas",
-    "matricula",
-    "ingreso",
-    "estudiante",
-    "colegio",
-    "movilidad",
-    "discapacidad",
-    "ubigeo",
-    "beca",
-    "especialidad",
-    "programa",
-    "facultad",
-    "sede",
-    "local",
-)
 
 
 def _valor_snapshot(valor):
@@ -1268,35 +1249,6 @@ def obtener_cargas():
 
 
 @dashboard_bp.route(
-    "/base-datos/reiniciar",
-    methods=["POST"]
-)
-def reiniciar_base_datos():
-    tablas = ", ".join(TABLAS_REINICIO)
-
-    try:
-        db.session.execute(text(
-            f"TRUNCATE TABLE {tablas} RESTART IDENTITY CASCADE"
-        ))
-        db.session.commit()
-
-        return jsonify({
-            "estado": "Reiniciada",
-            "mensaje": "La base de datos fue reiniciada correctamente."
-        }), 200
-
-    except Exception as e:
-        db.session.rollback()
-        print("Error al reiniciar la base de datos:", repr(e))
-        traceback.print_exc()
-
-        return jsonify({
-            "error": "No se pudo reiniciar la base de datos.",
-            "detalle": str(e)
-        }), 500
-
-
-@dashboard_bp.route(
     "/cargas/<int:id_carga>",
     methods=["DELETE"]
 )
@@ -1319,12 +1271,21 @@ def eliminar_carga(id_carga):
         instancias = _cargar_instancias(cambios)
         conflictos = _cargar_cargas_con_conflictos(carga)
         claves_para_eliminar = {}
+        cambios_por_registro = {}
 
-        for cambio in reversed(cambios):
-            modelo = MODELOS_REVERSIBLES.get(cambio.tabla)
+        for cambio in cambios:
+            cambios_por_registro.setdefault(
+                (cambio.tabla, cambio.clave_registro),
+                [],
+            ).append(cambio)
+
+        for (tabla, clave_registro), cambios_registro in (
+            cambios_por_registro.items()
+        ):
+            modelo = MODELOS_REVERSIBLES.get(tabla)
             if modelo is None:
                 raise ValueError(
-                    f"La tabla '{cambio.tabla}' no está habilitada para reversión."
+                    f"La tabla '{tabla}' no está habilitada para reversión."
                 )
 
             clave = next(
@@ -1332,19 +1293,23 @@ def eliminar_carga(id_carga):
                 for columna in modelo.__table__.primary_key.columns
             )
             instancia = instancias.get(
-                (cambio.tabla, cambio.clave_registro)
+                (tabla, clave_registro)
             )
 
             if instancia is None:
                 continue
 
             cargas_relacionadas = conflictos.get(
-                (cambio.tabla, cambio.clave_registro),
+                (tabla, clave_registro),
                 []
+            )
+            registro_creado = any(
+                cambio.operacion == "creado"
+                for cambio in cambios_registro
             )
             tiene_conflicto = (
                 bool(cargas_relacionadas)
-                if cambio.operacion == "creado"
+                if registro_creado
                 else any(
                     id_otra_carga > carga.id_carga
                     for id_otra_carga in cargas_relacionadas
@@ -1353,43 +1318,55 @@ def eliminar_carga(id_carga):
 
             if tiene_conflicto:
                 advertencias.append(
-                    f"{cambio.tabla}:{cambio.clave_registro} "
+                    f"{tabla}:{clave_registro} "
                     "se conserva porque pertenece a otra carga activa."
                 )
                 continue
 
-            snapshot_actual = _snapshot_modelo(instancia)
-            snapshot_nuevo = cambio.valores_nuevos or {}
+            columnas = {
+                columna.name: columna
+                for columna in modelo.__table__.columns
+            }
+            snapshot_reversion = _snapshot_modelo(instancia)
+            cambios_ordenados = sorted(
+                cambios_registro,
+                key=lambda cambio: cambio.id_cambio,
+            )
+            coincide_snapshot = True
 
-            if not _snapshots_iguales(
-                snapshot_actual,
-                snapshot_nuevo,
-                modelo,
-            ):
-                advertencias.append(
-                    f"{cambio.tabla}:{cambio.clave_registro} "
-                    "se conserva porque cambió después de esta carga."
-                )
+            for cambio in reversed(cambios_ordenados):
+                snapshot_nuevo = cambio.valores_nuevos or {}
+                if not _snapshots_iguales(
+                    snapshot_reversion,
+                    snapshot_nuevo,
+                    modelo,
+                ):
+                    advertencias.append(
+                        f"{tabla}:{clave_registro} "
+                        "se conserva porque cambió después de esta carga."
+                    )
+                    coincide_snapshot = False
+                    break
+
+                if cambio.operacion == "creado":
+                    continue
+                if cambio.operacion != "modificado":
+                    raise ValueError(
+                        f"Operación de cambio no válida: {cambio.operacion}"
+                    )
+
+                snapshot_reversion.update(cambio.valores_anteriores or {})
+
+            if not coincide_snapshot:
                 continue
 
-            if cambio.operacion == "creado":
+            if registro_creado:
                 claves_para_eliminar.setdefault(modelo, set()).add(
                     getattr(instancia, clave)
                 )
                 continue
 
-            if cambio.operacion != "modificado":
-                raise ValueError(
-                    f"Operación de cambio no válida: {cambio.operacion}"
-                )
-
-            valores_anteriores = cambio.valores_anteriores or {}
-            columnas = {
-                columna.name: columna
-                for columna in modelo.__table__.columns
-            }
-
-            for nombre, valor in valores_anteriores.items():
+            for nombre, valor in snapshot_reversion.items():
                 if nombre != clave and nombre in columnas:
                     setattr(
                         instancia,
