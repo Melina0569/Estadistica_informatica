@@ -4,9 +4,13 @@ from flask import Flask
 from sqlalchemy import text
 
 from extensions import db
-from models.estudiantes import Ingreso, Matricula
+from models.estudiantes import Estudiante, Ingreso, Matricula
 from models.historial_cargas import HistorialCarga, HistorialCargaCambio
-from routes.dashboard import _snapshot_modelo, eliminar_carga
+from routes.dashboard import (
+    _snapshot_modelo,
+    dashboard_bp,
+    eliminar_carga,
+)
 from routes.estudiantes import _snapshot_modelo as _snapshot_carga
 
 
@@ -17,6 +21,7 @@ class EliminarCargaTests(unittest.TestCase):
             SQLALCHEMY_DATABASE_URI="sqlite://",
             SQLALCHEMY_TRACK_MODIFICATIONS=False,
         )
+        self.app.register_blueprint(dashboard_bp)
         db.init_app(self.app)
         self.context = self.app.app_context()
         self.context.push()
@@ -84,8 +89,63 @@ class EliminarCargaTests(unittest.TestCase):
         self.assertIsNotNone(db.session.get(Matricula, matricula.id_matricula))
         self.assertEqual(
             db.session.get(HistorialCarga, carga.id_carga).estado,
-            "Eliminado",
+            "Revertida parcialmente",
         )
+
+    def test_preview_and_reversion_report_student_kept_for_related_ingreso(self):
+        carga = HistorialCarga(
+            nombre_archivo="carga.xlsx",
+            estado="Completado",
+        )
+        estudiante = Estudiante(
+            id_codigo_alumno="A1234567",
+            tipo_doc_id="DNI",
+            nombres="Estudiante",
+            sexo="F",
+            distrito_domicilio="Lima",
+        )
+        db.session.add_all([carga, estudiante])
+        db.session.flush()
+
+        ingreso = Ingreso(
+            modalidad_ingreso="Regular",
+            id_codigo_alumno=estudiante.id_codigo_alumno,
+        )
+        db.session.add(ingreso)
+        db.session.flush()
+        carga_id = carga.id_carga
+        estudiante_id = estudiante.id_codigo_alumno
+        db.session.add(HistorialCargaCambio(
+            id_carga=carga_id,
+            tabla=Estudiante.__tablename__,
+            clave_registro=estudiante_id,
+            operacion="creado",
+            valores_nuevos=_snapshot_modelo(estudiante),
+        ))
+        db.session.commit()
+
+        preview_response = self.app.test_client().get(
+            f"/api/cargas/{carga_id}/previsualizacion"
+        )
+        preview = preview_response.get_json()
+
+        self.assertEqual(preview_response.status_code, 200)
+        self.assertEqual(preview["resumen"]["totalEliminar"], 0)
+        self.assertEqual(preview["resumen"]["totalConservar"], 1)
+        self.assertEqual(preview["resumen"]["conservar"]["estudiante"], 1)
+        self.assertIsNotNone(db.session.get(Estudiante, estudiante_id))
+        self.assertEqual(
+            db.session.get(HistorialCarga, carga_id).estado,
+            "Completado",
+        )
+
+        response, status = eliminar_carga(carga_id)
+        result = response.get_json()
+
+        self.assertEqual(status, 200)
+        self.assertEqual(result["estado"], "Revertida parcialmente")
+        self.assertEqual(result["resumen"]["totalConservar"], 1)
+        self.assertIsNotNone(db.session.get(Estudiante, estudiante_id))
 
     def test_deletes_ingreso_when_its_matricula_is_also_reverted(self):
         carga = HistorialCarga(

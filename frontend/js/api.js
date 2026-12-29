@@ -203,6 +203,12 @@ const API = {
         return this.get(`/api/cargas?limite=${limite}`);
     },
 
+    previsualizarEliminacionCarga(id) {
+        return this.get(
+            `/api/cargas/${encodeURIComponent(id)}/previsualizacion`
+        );
+    },
+
     eliminarCarga(id) {
         return this.delete(`/api/cargas/${encodeURIComponent(id)}`);
     },

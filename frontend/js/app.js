@@ -2,6 +2,25 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const num = (n) => (n || n === 0) ? Number(n).toLocaleString("es-PE") : "—";
+const ETIQUETAS_TABLAS_REVERSION = {
+  estudiante: "Estudiantes",
+  ingreso: "Ingresos",
+  matricula: "Matrículas",
+  facultad: "Facultades",
+  programa: "Programas",
+  especialidad: "Especialidades",
+  sede: "Sedes",
+  local: "Locales",
+  ubigeo: "Ubigeos",
+  beca: "Becas",
+  colegio: "Colegios",
+  discapacidad: "Discapacidades",
+  movilidad: "Movilidades",
+  documentos_pendientes: "Documentos pendientes",
+  auditoria_correcciones: "Auditorías de correcciones",
+  historial_cargas: "Historial de cargas",
+  historial_cargas_cambios: "Cambios de cargas"
+};
 const periodoAcademicoLocal = (fecha = new Date()) => (
   `${fecha.getFullYear()}-${fecha.getMonth() < 6 ? "1" : "2"}`
 );
@@ -197,6 +216,13 @@ const BADGES = {
     accion: "Planilla eliminada",
     icono: "block",
     deshabilitado: true
+  },
+  reversionParcial: {
+    clase: "badge-obs",
+    texto: "Reversión parcial",
+    accion: "Datos conservados",
+    icono: "info",
+    deshabilitado: true
   }
 };
 
@@ -217,15 +243,17 @@ function pintarResumen(r) {
 function filaArchivo(a) {
   const estado = String(a.estado || "").trim().toLowerCase();
 
-  const clave = estado === "eliminado"
-    ? "eliminado"
-    : estado.includes("observ")
-      ? "observaciones"
-      : estado.includes("complet") ||
-        estado === "validado" ||
-        estado === "apto"
-        ? "completado"
-        : "revision";
+  const clave = estado === "revertida parcialmente"
+    ? "reversionParcial"
+    : estado === "eliminado"
+      ? "eliminado"
+      : estado.includes("observ")
+        ? "observaciones"
+        : estado.includes("complet") ||
+          estado === "validado" ||
+          estado === "apto"
+          ? "completado"
+          : "revision";
 
   const b = BADGES[clave];
 
@@ -236,7 +264,9 @@ function filaArchivo(a) {
         class="action-btn"
         disabled
         aria-disabled="true"
-        title="Esta carga fue eliminada"
+        title="${clave === "reversionParcial"
+          ? "La reversión fue parcial; se conservaron registros relacionados."
+          : "Esta carga fue revertida."}"
       >
         ${b.accion}
         <span class="material-symbols-outlined text-sm">
@@ -263,10 +293,14 @@ function filaArchivo(a) {
         class="action-btn"
         disabled
         aria-disabled="true"
-        title="Esta carga ya fue eliminada"
+        title="${clave === "reversionParcial"
+          ? "La reversión fue parcial; esta carga ya no se puede revertir."
+          : "Esta carga ya fue revertida."}"
       >
-        Eliminar
-        <span class="material-symbols-outlined text-sm">delete</span>
+        ${clave === "reversionParcial" ? "Reversión parcial" : "Carga revertida"}
+        <span class="material-symbols-outlined text-sm">
+          ${clave === "reversionParcial" ? "info" : "block"}
+        </span>
       </button>
     `
     : `
@@ -274,9 +308,8 @@ function filaArchivo(a) {
         type="button"
         class="action-btn js-eliminar-carga"
         data-id="${esc(a.id)}"
-        data-nombre="${esc(a.nombre)}"
       >
-        Eliminar
+        Revertir carga
         <span class="material-symbols-outlined text-sm">delete</span>
       </button>
     `;
@@ -321,13 +354,84 @@ function filaArchivo(a) {
   `;
 }
 
-async function eliminarCarga(id, nombre) {
-  const confirmado = window.confirm(
-    `¿Desea eliminar la carga "${nombre}"? ` +
-    "Se revertirán los cambios que esta carga realizó."
-  );
+function marcarBotonReversionCompletada(boton, parcial) {
+  if (!boton) return;
+  boton.disabled = true;
+  boton.setAttribute("aria-disabled", "true");
+  boton.removeAttribute("aria-busy");
+  boton.classList.remove("js-eliminar-carga");
+  boton.title = parcial
+    ? "La reversión fue parcial; esta carga ya no se puede revertir."
+    : "Esta carga ya fue revertida.";
+  boton.innerHTML = `
+    ${parcial ? "Reversión parcial" : "Carga revertida"}
+    <span class="material-symbols-outlined text-sm">
+      ${parcial ? "info" : "block"}
+    </span>
+  `;
+}
 
-  if (!confirmado) return;
+function detalleConteosReversion(conteos, operacion) {
+  const filas = Object.entries(conteos || {})
+    .filter(([, cantidad]) => Number(cantidad) > 0);
+  if (!filas.length) {
+    const mensajes = {
+      eliminar: "No se eliminarían registros nuevos.",
+      restaurar: "No hay valores anteriores que restaurar.",
+      conservar: "No se prevé conservar registros."
+    };
+    return `<p class="reversion-no-details">${mensajes[operacion]}</p>`;
+  }
+
+  return `
+    <ul class="reversion-count-list">
+      ${filas.map(([tabla, cantidad]) => `
+        <li>
+          <span>${esc(ETIQUETAS_TABLAS_REVERSION[tabla] || tabla.replace(/_/g, " "))}</span>
+          <strong>${num(cantidad)}</strong>
+        </li>
+      `).join("")}
+    </ul>
+  `;
+}
+
+function confirmarReversion(previsualizacion) {
+  const dialogo = $("reversion-dialog");
+  const resumen = previsualizacion.resumen || {};
+  const advertencias = previsualizacion.advertencias || [];
+  $("reversion-nombre").textContent = previsualizacion.nombre || "Archivo sin nombre";
+  $("reversion-total-eliminar").textContent = num(resumen.totalEliminar || 0);
+  $("reversion-total-restaurar").textContent = num(resumen.totalRestaurar || 0);
+  $("reversion-total-conservar").textContent = num(resumen.totalConservar || 0);
+  $("reversion-detalle-eliminar").innerHTML =
+    detalleConteosReversion(resumen.eliminar, "eliminar");
+  $("reversion-detalle-restaurar").innerHTML =
+    detalleConteosReversion(resumen.restaurar, "restaurar");
+  $("reversion-detalle-conservar").innerHTML =
+    detalleConteosReversion(resumen.conservar, "conservar");
+
+  const listaAdvertencias = $("reversion-advertencias-lista");
+  listaAdvertencias.innerHTML = advertencias
+    .map((advertencia) => `<li>${esc(advertencia)}</li>`)
+    .join("");
+  $("reversion-advertencias").hidden = advertencias.length === 0;
+
+  dialogo.returnValue = "";
+  return new Promise((resolve) => {
+    dialogo.addEventListener(
+      "close",
+      () => resolve(dialogo.returnValue === "confirm"),
+      { once: true }
+    );
+    dialogo.showModal();
+  });
+}
+
+let reversionEnCurso = false;
+
+async function eliminarCarga(id) {
+  if (reversionEnCurso) return;
+  reversionEnCurso = true;
 
   const boton = document.querySelector(
     `.js-eliminar-carga[data-id="${CSS.escape(String(id))}"]`
@@ -339,6 +443,7 @@ async function eliminarCarga(id, nombre) {
   const detalle = $("eliminacion-detalle");
   let porcentajeActual = 8;
   let progresoIntervalo = null;
+  let completada = false;
 
   const actualizarProgreso = (valor) => {
     porcentajeActual = Math.max(0, Math.min(100, valor));
@@ -354,6 +459,17 @@ async function eliminarCarga(id, nombre) {
   };
 
   try {
+    if (boton) {
+      boton.disabled = true;
+      boton.setAttribute("aria-busy", "true");
+      boton.textContent = "Calculando impacto...";
+    }
+
+    const previsualizacion = await API.previsualizarEliminacionCarga(id);
+    if (!await confirmarReversion(previsualizacion)) {
+      return;
+    }
+
     progreso.hidden = false;
     document.body.classList.add("is-eliminando-carga");
     actualizarProgreso(8);
@@ -365,27 +481,28 @@ async function eliminarCarga(id, nombre) {
         : "Restaurando valores y eliminando registros creados.";
     }, 500);
 
-    if (boton) {
-      boton.disabled = true;
-      boton.setAttribute("aria-busy", "true");
-      boton.innerHTML = `
-        <span class="material-symbols-outlined text-sm">progress_activity</span>
-        Eliminando...
-      `;
-    }
     const resultado = await API.eliminarCarga(id);
     detenerProgreso();
     actualizarProgreso(100);
     barra.classList.add("is-complete");
     const advertencias = resultado.advertencias || [];
-    detalle.textContent = advertencias.length
-      ? "Carga eliminada; se conservaron registros relacionados."
-      : "La carga fue revertida correctamente.";
+    const resumen = resultado.resumen || {};
+    const parcial = String(resultado.estado || "").toLowerCase()
+      === "revertida parcialmente";
+    const estadoFinal = resultado.estado
+      || (parcial ? "Revertida parcialmente" : "Eliminado");
+    reversionesConfirmadas.set(String(resultado.id ?? id), estadoFinal);
+    marcarBotonReversionCompletada(boton, parcial);
+    detalle.textContent = parcial
+      ? "Reversión parcial: algunos registros se conservaron."
+      : "La carga fue revertida completamente.";
+    completada = true;
     await cargarDashboard();
     await new Promise((resolve) => window.setTimeout(resolve, 800));
-    if (advertencias.length) {
+    if (parcial) {
       window.alert(
-        "La carga se eliminó, pero algunos registros se conservaron:\n\n" +
+        `La reversión fue parcial. Se conservaron ` +
+        `${num(resumen.totalConservar || 0)} registros por conflictos o relaciones.\n\n` +
         advertencias.join("\n")
       );
     }
@@ -393,24 +510,26 @@ async function eliminarCarga(id, nombre) {
     detenerProgreso();
     progreso.hidden = true;
     document.body.classList.remove("is-eliminando-carga");
-    console.error("Error al eliminar la carga:", error);
+    console.error("Error al revertir la carga:", error);
     window.alert(
-      error.message || "No se pudo eliminar la carga."
+      error.message || "No se pudo revertir la carga."
     );
-    if (boton) {
-      boton.disabled = false;
-      boton.removeAttribute("aria-busy");
-      boton.innerHTML = textoOriginal;
-    }
   } finally {
     detenerProgreso();
     progreso.hidden = true;
     document.body.classList.remove("is-eliminando-carga");
     barra.classList.remove("is-complete");
+    if (boton && !completada && boton.isConnected) {
+      boton.disabled = false;
+      boton.removeAttribute("aria-busy");
+      boton.innerHTML = textoOriginal;
+    }
+    reversionEnCurso = false;
   }
 }
 
 let archivos = [];
+const reversionesConfirmadas = new Map();
 
 function pintarTabla(lista) {
   const tbody = $("files-tbody");
@@ -437,7 +556,14 @@ async function cargarDashboard() {
             API.getArchivos(10)
         ]);
 
-        archivos = Array.isArray(lista) ? lista : [];
+        archivos = (Array.isArray(lista) ? lista : []).map((archivo) => {
+            const estadoConfirmado = reversionesConfirmadas.get(
+                String(archivo.id)
+            );
+            return estadoConfirmado
+                ? { ...archivo, estado: estadoConfirmado }
+                : archivo;
+        });
 
         pintarResumen(resumen || {});
         pintarTabla(archivos);
@@ -510,10 +636,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const boton = evento.target.closest(".js-eliminar-carga");
             if (!boton) return;
 
-            eliminarCarga(
-                boton.dataset.id,
-                boton.dataset.nombre
-            );
+            eliminarCarga(boton.dataset.id);
         });
 
         cargarDashboard();

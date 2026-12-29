@@ -7,7 +7,7 @@ import pandas as pd
 from flask import Blueprint, jsonify, request, send_file
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
-from sqlalchemy import Numeric, func, or_
+from sqlalchemy import Numeric, and_, func, or_
 
 from extensions import db
 from models.historial_cargas import HistorialCarga, HistorialCargaCambio
@@ -32,6 +32,12 @@ dashboard_bp = Blueprint(
     "dashboard",
     __name__,
     url_prefix="/api"
+)
+
+ESTADOS_CARGA_INACTIVOS = (
+    "eliminado",
+    "descartada",
+    "revertida parcialmente",
 )
 
 
@@ -214,6 +220,31 @@ def _filtros_indicadores():
             "anio_desde",
             "anio_hasta",
         )
+    }
+
+
+def _periodo_tiene_anio_valido():
+    periodo = func.trim(Ingreso.periodo_ingreso)
+    prefijo = func.substr(periodo, 1, 4)
+    condiciones = [
+        Ingreso.periodo_ingreso.isnot(None),
+        func.length(prefijo) == 4,
+    ]
+    condiciones.extend(
+        func.substr(prefijo, posicion, 1).between("0", "9")
+        for posicion in range(1, 5)
+    )
+    return and_(*condiciones)
+
+
+def _cobertura_estudiantes():
+    total = Estudiante.query.count()
+    con_periodo_valido = Estudiante.query.filter(
+        Estudiante.ingresos.any(_periodo_tiene_anio_valido())
+    ).count()
+    return {
+        "estudiantesTotal": total,
+        "sinPeriodoValido": total - con_periodo_valido,
     }
 
 
@@ -434,7 +465,9 @@ def _tiene_otra_carga_activa(cambio, carga):
         HistorialCargaCambio.tabla == cambio.tabla,
         HistorialCargaCambio.clave_registro == cambio.clave_registro,
         HistorialCargaCambio.id_carga != carga.id_carga,
-        HistorialCarga.estado != "Eliminado",
+        func.lower(func.trim(HistorialCarga.estado)).notin_(
+            ESTADOS_CARGA_INACTIVOS
+        ),
     ]
 
     if cambio.operacion != "creado":
@@ -497,7 +530,9 @@ def _cargar_cargas_con_conflictos(carga):
         )
         .filter(
             HistorialCargaCambio.id_carga != carga.id_carga,
-            HistorialCarga.estado != "Eliminado",
+            func.lower(func.trim(HistorialCarga.estado)).notin_(
+                ESTADOS_CARGA_INACTIVOS
+            ),
         )
         .all()
     )
@@ -562,11 +597,208 @@ def _preservar_registros_referenciados(claves_para_eliminar):
                                 ).add(clave_padre_actual)
                                 hubo_cambios = True
 
-    return [
-        f"{modelo.__tablename__}: se conservaron {len(claves)} registro(s) "
-        "porque aún tienen registros relacionados."
-        for modelo, claves in preservados.items()
-    ]
+    return preservados
+
+
+def _planificar_reversion(carga):
+    cambios = list(carga.cambios)
+    instancias = _cargar_instancias(cambios)
+    conflictos = _cargar_cargas_con_conflictos(carga)
+    claves_para_eliminar = {}
+    cambios_por_registro = {}
+    restauraciones = []
+    conservados_por_conflicto = {}
+    conservados_por_cambio_posterior = {}
+
+    for cambio in cambios:
+        cambios_por_registro.setdefault(
+            (cambio.tabla, cambio.clave_registro),
+            [],
+        ).append(cambio)
+
+    for (tabla, clave_registro), cambios_registro in (
+        cambios_por_registro.items()
+    ):
+        modelo = MODELOS_REVERSIBLES.get(tabla)
+        if modelo is None:
+            raise ValueError(
+                f"La tabla '{tabla}' no está habilitada para reversión."
+            )
+
+        clave = next(
+            columna.name
+            for columna in modelo.__table__.primary_key.columns
+        )
+        instancia = instancias.get((tabla, clave_registro))
+        if instancia is None:
+            continue
+
+        cargas_relacionadas = conflictos.get(
+            (tabla, clave_registro),
+            [],
+        )
+        registro_creado = any(
+            cambio.operacion == "creado"
+            for cambio in cambios_registro
+        )
+        tiene_conflicto = (
+            bool(cargas_relacionadas)
+            if registro_creado
+            else any(
+                id_otra_carga > carga.id_carga
+                for id_otra_carga in cargas_relacionadas
+            )
+        )
+
+        if tiene_conflicto:
+            conservados_por_conflicto.setdefault(modelo, set()).add(
+                getattr(instancia, clave)
+            )
+            continue
+
+        snapshot_reversion = _snapshot_modelo(instancia)
+        cambios_ordenados = sorted(
+            cambios_registro,
+            key=lambda cambio: cambio.id_cambio,
+        )
+        coincide_snapshot = True
+
+        for cambio in reversed(cambios_ordenados):
+            snapshot_nuevo = cambio.valores_nuevos or {}
+            if not _snapshots_iguales(
+                snapshot_reversion,
+                snapshot_nuevo,
+                modelo,
+            ):
+                conservados_por_cambio_posterior.setdefault(
+                    modelo,
+                    set(),
+                ).add(getattr(instancia, clave))
+                coincide_snapshot = False
+                break
+
+            if cambio.operacion == "creado":
+                continue
+            if cambio.operacion != "modificado":
+                raise ValueError(
+                    f"Operación de cambio no válida: {cambio.operacion}"
+                )
+
+            snapshot_reversion.update(cambio.valores_anteriores or {})
+
+        if not coincide_snapshot:
+            continue
+
+        if registro_creado:
+            claves_para_eliminar.setdefault(modelo, set()).add(
+                getattr(instancia, clave)
+            )
+            continue
+
+        restauraciones.append({
+            "modelo": modelo,
+            "instancia": instancia,
+            "clave": clave,
+            "valores": snapshot_reversion,
+        })
+
+    conservados_por_relaciones = _preservar_registros_referenciados(
+        claves_para_eliminar
+    )
+    eliminaciones = {
+        modelo: set(claves)
+        for modelo, claves in claves_para_eliminar.items()
+        if claves
+    }
+    conservados_por_relaciones = {
+        modelo: claves
+        for modelo, claves in conservados_por_relaciones.items()
+        if claves
+    }
+
+    return {
+        "eliminaciones": eliminaciones,
+        "restauraciones": restauraciones,
+        "conservados_por_conflicto": conservados_por_conflicto,
+        "conservados_por_cambio_posterior": (
+            conservados_por_cambio_posterior
+        ),
+        "conservados_por_relaciones": conservados_por_relaciones,
+    }
+
+
+def _resumen_reversion(plan):
+    def contar_grupos(grupos):
+        return {
+            modelo.__tablename__: len(claves)
+            for modelo, claves in grupos.items()
+            if claves
+        }
+
+    restauraciones = {}
+    for restauracion in plan["restauraciones"]:
+        modelo = restauracion["modelo"]
+        restauraciones[modelo] = restauraciones.get(modelo, 0) + 1
+
+    conservados = {}
+    for grupo in (
+        plan["conservados_por_conflicto"],
+        plan["conservados_por_cambio_posterior"],
+        plan["conservados_por_relaciones"],
+    ):
+        for modelo, claves in grupo.items():
+            conservados.setdefault(modelo, set()).update(claves)
+
+    eliminaciones = contar_grupos(plan["eliminaciones"])
+    restauraciones = {
+        modelo.__tablename__: total
+        for modelo, total in restauraciones.items()
+    }
+    conservados = contar_grupos(conservados)
+
+    return {
+        "eliminar": eliminaciones,
+        "restaurar": restauraciones,
+        "conservar": conservados,
+        "totalEliminar": sum(eliminaciones.values()),
+        "totalRestaurar": sum(restauraciones.values()),
+        "totalConservar": sum(conservados.values()),
+    }
+
+
+def _advertencias_reversion(plan):
+    advertencias = []
+    grupos = (
+        (
+            plan["conservados_por_conflicto"],
+            "porque pertenecen a otra carga activa.",
+        ),
+        (
+            plan["conservados_por_cambio_posterior"],
+            "porque cambiaron después de esta carga.",
+        ),
+        (
+            plan["conservados_por_relaciones"],
+            "porque aún tienen registros relacionados.",
+        ),
+    )
+    for registros, motivo in grupos:
+        for modelo, claves in registros.items():
+            if claves:
+                advertencias.append(
+                    f"{modelo.__tablename__}: se conservarán "
+                    f"{len(claves)} registro(s) {motivo}"
+                )
+    return advertencias
+
+
+def _estado_visible_carga(carga):
+    if (
+        (carga.estado or "").strip().lower() == "eliminado"
+        and "registros conservados" in (carga.observaciones or "").lower()
+    ):
+        return "Revertida parcialmente"
+    return carga.estado
 
 
 @dashboard_bp.route(
@@ -581,7 +813,11 @@ def obtener_resumen():
                 HistorialCarga.nombre_archivo,
                 func.max(HistorialCarga.id_carga).label("id_carga"),
             )
-            .filter(HistorialCarga.estado.notin_(("Eliminado", "Descartada")))
+            .filter(
+                func.lower(func.trim(HistorialCarga.estado)).notin_(
+                    ESTADOS_CARGA_INACTIVOS
+                )
+            )
             .group_by(HistorialCarga.nombre_archivo)
             .subquery()
         )
@@ -914,6 +1150,8 @@ def obtener_indicadores():
         ]
         distribucion_facultades.sort(key=lambda fila: fila["total"], reverse=True)
 
+        cobertura = _cobertura_estudiantes()
+
         estudiante_ids = estudiantes.with_entities(Estudiante.id_codigo_alumno)
         por_beca = (
             db.session.query(
@@ -944,11 +1182,12 @@ def obtener_indicadores():
 
         return jsonify({
             "modulos": {
-                "estudiantes": Estudiante.query.count(),
+                "estudiantes": cobertura["estudiantesTotal"],
                 "docentes": 0,
                 "administrativos": 0,
                 "egresados_titulados": 0,
             },
+            "cobertura": cobertura,
             "kpis": {
                 "estudiantes": total_estudiantes,
                 "programas": total_programas,
@@ -1232,7 +1471,7 @@ def obtener_cargas():
                     fecha.strftime("%H:%M")
                     if fecha else None
                 ),
-                "estado": carga.estado,
+                "estado": _estado_visible_carga(carga),
                 "registrosProcesados": carga.registros_procesados,
                 "inconsistencias": carga.inconsistencias,
                 "observaciones": carga.observaciones
@@ -1249,143 +1488,83 @@ def obtener_cargas():
 
 
 @dashboard_bp.route(
-    "/cargas/<int:id_carga>",
-    methods=["DELETE"]
+    "/cargas/<int:id_carga>/previsualizacion",
+    methods=["GET"],
 )
-def eliminar_carga(id_carga):
+def previsualizar_reversion_carga(id_carga):
     try:
         carga = db.session.get(HistorialCarga, id_carga)
-
         if carga is None:
             return jsonify({
                 "error": "La carga no existe."
             }), 404
 
-        if (carga.estado or "").strip().lower() == "eliminado":
+        if (carga.estado or "").strip().lower() in ESTADOS_CARGA_INACTIVOS:
             return jsonify({
-                "error": "La carga ya fue eliminada."
+                "error": "La carga ya fue revertida o descartada."
             }), 409
 
-        advertencias = []
-        cambios = list(carga.cambios)
-        instancias = _cargar_instancias(cambios)
-        conflictos = _cargar_cargas_con_conflictos(carga)
-        claves_para_eliminar = {}
-        cambios_por_registro = {}
+        plan = _planificar_reversion(carga)
+        return jsonify({
+            "id": carga.id_carga,
+            "nombre": carga.nombre_archivo,
+            "resumen": _resumen_reversion(plan),
+            "advertencias": _advertencias_reversion(plan),
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        print("Error al previsualizar reversión de carga:", repr(e))
+        traceback.print_exc()
+        return jsonify({
+            "error": "No se pudo previsualizar la reversión de la carga.",
+            "detalle": str(e),
+        }), 500
 
-        for cambio in cambios:
-            cambios_por_registro.setdefault(
-                (cambio.tabla, cambio.clave_registro),
-                [],
-            ).append(cambio)
 
-        for (tabla, clave_registro), cambios_registro in (
-            cambios_por_registro.items()
-        ):
-            modelo = MODELOS_REVERSIBLES.get(tabla)
-            if modelo is None:
-                raise ValueError(
-                    f"La tabla '{tabla}' no está habilitada para reversión."
-                )
+@dashboard_bp.route(
+    "/cargas/<int:id_carga>",
+    methods=["DELETE"],
+)
+def eliminar_carga(id_carga):
+    try:
+        carga = db.session.get(HistorialCarga, id_carga)
+        if carga is None:
+            return jsonify({
+                "error": "La carga no existe."
+            }), 404
 
-            clave = next(
-                columna.name
-                for columna in modelo.__table__.primary_key.columns
-            )
-            instancia = instancias.get(
-                (tabla, clave_registro)
-            )
+        if (carga.estado or "").strip().lower() in ESTADOS_CARGA_INACTIVOS:
+            return jsonify({
+                "error": "La carga ya fue revertida o descartada."
+            }), 409
 
-            if instancia is None:
-                continue
+        plan = _planificar_reversion(carga)
+        resumen = _resumen_reversion(plan)
+        advertencias = _advertencias_reversion(plan)
 
-            cargas_relacionadas = conflictos.get(
-                (tabla, clave_registro),
-                []
-            )
-            registro_creado = any(
-                cambio.operacion == "creado"
-                for cambio in cambios_registro
-            )
-            tiene_conflicto = (
-                bool(cargas_relacionadas)
-                if registro_creado
-                else any(
-                    id_otra_carga > carga.id_carga
-                    for id_otra_carga in cargas_relacionadas
-                )
-            )
-
-            if tiene_conflicto:
-                advertencias.append(
-                    f"{tabla}:{clave_registro} "
-                    "se conserva porque pertenece a otra carga activa."
-                )
-                continue
-
+        for restauracion in plan["restauraciones"]:
+            modelo = restauracion["modelo"]
+            instancia = restauracion["instancia"]
             columnas = {
                 columna.name: columna
                 for columna in modelo.__table__.columns
             }
-            snapshot_reversion = _snapshot_modelo(instancia)
-            cambios_ordenados = sorted(
-                cambios_registro,
-                key=lambda cambio: cambio.id_cambio,
-            )
-            coincide_snapshot = True
-
-            for cambio in reversed(cambios_ordenados):
-                snapshot_nuevo = cambio.valores_nuevos or {}
-                if not _snapshots_iguales(
-                    snapshot_reversion,
-                    snapshot_nuevo,
-                    modelo,
-                ):
-                    advertencias.append(
-                        f"{tabla}:{clave_registro} "
-                        "se conserva porque cambió después de esta carga."
-                    )
-                    coincide_snapshot = False
-                    break
-
-                if cambio.operacion == "creado":
-                    continue
-                if cambio.operacion != "modificado":
-                    raise ValueError(
-                        f"Operación de cambio no válida: {cambio.operacion}"
-                    )
-
-                snapshot_reversion.update(cambio.valores_anteriores or {})
-
-            if not coincide_snapshot:
-                continue
-
-            if registro_creado:
-                claves_para_eliminar.setdefault(modelo, set()).add(
-                    getattr(instancia, clave)
-                )
-                continue
-
-            for nombre, valor in snapshot_reversion.items():
-                if nombre != clave and nombre in columnas:
+            for nombre, valor in restauracion["valores"].items():
+                if nombre != restauracion["clave"] and nombre in columnas:
                     setattr(
                         instancia,
                         nombre,
-                        _convertir_valor(columnas[nombre], valor)
+                        _convertir_valor(columnas[nombre], valor),
                     )
-
-        advertencias.extend(
-            _preservar_registros_referenciados(claves_para_eliminar)
-        )
 
         modelos_ordenados = (
             modelo
             for modelo in ORDEN_ELIMINACION
-            if modelo in claves_para_eliminar
+            if modelo in plan["eliminaciones"]
         )
         db.session.flush()
         for modelo in modelos_ordenados:
-            claves = claves_para_eliminar[modelo]
+            claves = plan["eliminaciones"][modelo]
             clave = next(
                 columna.name
                 for columna in modelo.__table__.primary_key.columns
@@ -1398,19 +1577,24 @@ def eliminar_carga(id_carga):
                 execution_options={"synchronize_session": False},
             )
 
-        carga.estado = "Eliminado"
+        carga.estado = (
+            "Revertida parcialmente"
+            if resumen["totalConservar"]
+            else "Eliminado"
+        )
         carga.observaciones = (
-            "Carga eliminada."
-            if not advertencias
-            else "Carga eliminada con registros conservados: "
+            "Reversión completada."
+            if not resumen["totalConservar"]
+            else "Reversión parcial: se conservaron registros. "
             + " ".join(advertencias)
         )
         db.session.commit()
 
         return jsonify({
-            "estado": "Eliminado",
+            "estado": carga.estado,
             "id": carga.id_carga,
-            "advertencias": advertencias
+            "resumen": resumen,
+            "advertencias": advertencias,
         }), 200
 
     except Exception as e:

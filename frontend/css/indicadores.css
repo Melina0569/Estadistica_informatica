@@ -79,18 +79,22 @@
 
 
 .indicadores-heading p,
-
 .card-heading p {
-
   margin: 0;
-
   color: var(--indicator-muted);
-
   font-size: .74rem;
-
 }
 
-
+.indicator-coverage-note {
+  margin: -.25rem 0 .9rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--indicator-border);
+  border-radius: .65rem;
+  background: #fff;
+  color: var(--indicator-muted);
+  font-size: .72rem;
+  line-height: 1.5;
+}
 
 .indicator-button {
 

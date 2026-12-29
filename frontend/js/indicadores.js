@@ -751,6 +751,15 @@ function pintarIndicadores(datos) {
   if (datos.anio_desde) indicador$("filtro-anio-desde").value = datos.anio_desde;
   if (datos.anio_hasta) indicador$("filtro-anio-hasta").value = datos.anio_hasta;
   indicador$("kpi-estudiantes").textContent = formatoNumero(kpis.estudiantes);
+  const cobertura = datos.cobertura || {};
+  const avisoCobertura = indicador$("cobertura-indicadores");
+  if (avisoCobertura) {
+    avisoCobertura.textContent = (
+      `Base completa: ${formatoNumero(cobertura.estudiantesTotal)} estudiantes. ` +
+      `${formatoNumero(cobertura.sinPeriodoValido)} no tienen un periodo de ingreso ` +
+      "utilizable y no se incluyen en análisis por periodo."
+    );
+  }
   indicador$("kpi-ingresos").textContent = formatoNumero(kpis.programas);
   indicador$("kpi-matriculas").textContent = formatoNumero(kpis.matriculas);
   indicador$("kpi-facultades").textContent =

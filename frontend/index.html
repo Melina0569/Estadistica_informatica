@@ -74,11 +74,11 @@
             </div>
           </div>
 
-          <!-- Registros procesados -->
+          <!-- Estudiantes registrados -->
           <div class="metric-card bg-surface-container-lowest p-space-lg rounded-xl shadow-sm border border-surface-container/60">
             <div class="flex justify-between items-start">
               <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-                Registros procesados
+                Estudiantes registrados
               </span>
               <img
                 src="frontend/assets/icons/BaseDatos.png"
@@ -89,11 +89,11 @@
 
             <div class="flex items-baseline gap-space-xs mt-space-2xs">
               <span id="kpi-registros" class="font-headline-xl text-headline-xl text-primary font-bold">—</span>
-              <span class="font-label-sm text-label-sm text-on-surface-variant">filas</span>
+              <span class="font-label-sm text-label-sm text-on-surface-variant">estudiantes</span>
             </div>
 
             <p class="mt-space-md font-body-sm text-body-sm text-on-surface-variant">
-              Procesados en la jornada actual
+              Total actual en la base de datos; no corresponde solo a las cargas de hoy.
             </p>
           </div>
 
@@ -247,21 +247,107 @@
     <div id="footer"></div>
   </div>
 
+  <dialog id="reversion-dialog" class="reversion-dialog" aria-labelledby="reversion-titulo">
+    <form method="dialog" class="reversion-dialog-form">
+      <header class="reversion-dialog-header">
+        <span class="material-symbols-outlined reversion-dialog-icon" aria-hidden="true">difference</span>
+        <div class="reversion-dialog-title">
+          <span class="reversion-dialog-eyebrow">Revisión antes de continuar</span>
+          <h2 id="reversion-titulo">Revertir carga</h2>
+          <p id="reversion-nombre"></p>
+        </div>
+        <button
+          id="reversion-cerrar"
+          class="reversion-dialog-close"
+          type="button"
+          autofocus
+          aria-label="Cerrar"
+        >×</button>
+      </header>
+
+      <p class="reversion-dialog-intro">
+        Este es el impacto estimado de revertir esta carga:
+      </p>
+
+      <section class="reversion-summary" aria-label="Resumen del impacto">
+        <article class="reversion-summary-card is-delete">
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          <strong id="reversion-total-eliminar">0</strong>
+          <span>Se eliminarían</span>
+          <small>registros creados por esta carga</small>
+        </article>
+        <article class="reversion-summary-card is-restore">
+          <span class="material-symbols-outlined" aria-hidden="true">history</span>
+          <strong id="reversion-total-restaurar">0</strong>
+          <span>Se restaurarían</span>
+          <small>valores que esta carga modificó</small>
+        </article>
+        <article class="reversion-summary-card is-keep">
+          <span class="material-symbols-outlined" aria-hidden="true">database</span>
+          <strong id="reversion-total-conservar">0</strong>
+          <span>Se conservarían</span>
+          <small>por relaciones o cambios posteriores</small>
+        </article>
+      </section>
+
+      <details class="reversion-details">
+        <summary>Ver detalle por tipo de registro</summary>
+        <div class="reversion-details-grid">
+          <section aria-labelledby="reversion-eliminar-titulo">
+            <h3 id="reversion-eliminar-titulo">Eliminar</h3>
+            <div id="reversion-detalle-eliminar"></div>
+          </section>
+          <section aria-labelledby="reversion-restaurar-titulo">
+            <h3 id="reversion-restaurar-titulo">Restaurar</h3>
+            <div id="reversion-detalle-restaurar"></div>
+          </section>
+          <section aria-labelledby="reversion-conservar-titulo">
+            <h3 id="reversion-conservar-titulo">Conservar</h3>
+            <div id="reversion-detalle-conservar"></div>
+          </section>
+        </div>
+      </details>
+
+      <aside id="reversion-advertencias" class="reversion-warning" hidden>
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        <div>
+          <strong>Ten en cuenta</strong>
+          <ul id="reversion-advertencias-lista"></ul>
+        </div>
+      </aside>
+
+      <p class="reversion-dialog-note">
+        La reversión afecta solo esta carga; no vacía toda la base. El sistema volverá a calcular
+        el impacto al confirmar.
+      </p>
+
+      <footer class="reversion-dialog-actions">
+        <button class="reversion-button secondary" type="submit" value="cancel">
+          Cancelar
+        </button>
+        <button class="reversion-button danger" type="submit" value="confirm">
+          <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+          Revertir carga
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
   <div id="eliminacion-progreso" class="eliminacion-progreso" hidden aria-live="polite">
     <div class="eliminacion-progreso-card" role="dialog" aria-modal="true" aria-labelledby="eliminacion-titulo">
       <span class="material-symbols-outlined eliminacion-progreso-icon">delete_sweep</span>
-      <h2 id="eliminacion-titulo">Eliminando carga</h2>
+      <h2 id="eliminacion-titulo">Revirtiendo carga</h2>
       <p id="eliminacion-detalle">
         Revirtiendo cambios y comprobando registros compartidos.
       </p>
       <div class="eliminacion-progreso-heading">
-        <span>Procesando en PostgreSQL</span>
+        <span>Revirtiendo en PostgreSQL</span>
         <strong id="eliminacion-porcentaje">8%</strong>
       </div>
       <div
         class="eliminacion-progreso-track"
         role="progressbar"
-        aria-label="Progreso de eliminación"
+        aria-label="Progreso de reversión"
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow="8"

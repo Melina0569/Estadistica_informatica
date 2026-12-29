@@ -416,6 +416,15 @@
   color: #0757b8;
   transform: translateY(-1px);
 }
+.dashboard-files-table .action-btn:disabled,
+.dashboard-files-table .action-btn:disabled:hover {
+  cursor: not-allowed;
+  border-color: #dce2e8;
+  background: #edf0f3;
+  color: #737b85;
+  box-shadow: none;
+  transform: none;
+}
 .dashboard-files-footer {
   border-top: 1px solid #edf2f6;
   background: linear-gradient(90deg, #f8fbfd, #f4f9fc);
@@ -462,6 +471,197 @@
 .empty-state { padding: 2rem 1rem; text-align: center; color: #75777d; font: 400 .875rem/1.25rem Inter, sans-serif; }
 .empty-state a { color: #0058be; font-weight: 600; }
 .empty-state a:hover { text-decoration: underline; }
+
+.reversion-dialog {
+  width: min(94vw, 52rem);
+  max-height: 90vh;
+  overflow: auto;
+  border: 1px solid #dbe5f3;
+  border-radius: 1rem;
+  padding: 0;
+  color: #091426;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(9, 20, 38, .28);
+}
+
+.reversion-dialog[open] {
+  animation: reversion-dialog-in .18s ease-out;
+}
+
+.reversion-dialog::backdrop {
+  background: rgba(9, 20, 38, .56);
+  backdrop-filter: blur(3px);
+}
+
+.reversion-dialog-form {
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+}
+
+.reversion-dialog-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: .9rem;
+}
+
+.reversion-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: .8rem;
+  color: #0058be;
+  background: #e5eeff;
+  font-size: 1.55rem;
+}
+
+.reversion-dialog-title { min-width: 0; }
+.reversion-dialog-eyebrow { color: #0058be; font-size: .66rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.reversion-dialog-title h2 { margin: .15rem 0 .1rem; font: 700 1.25rem/1.35 Hanken Grotesk, sans-serif; }
+.reversion-dialog-title p { overflow-wrap: anywhere; margin: 0; color: #68758a; font-size: .78rem; }
+
+.reversion-dialog-close {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  color: #45474c;
+  background: #eff4ff;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.reversion-dialog-close:hover { background: #dbe5f3; }
+.reversion-dialog-intro { margin: 1.15rem 0 .7rem; color: #45474c; font-size: .78rem; }
+
+.reversion-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.reversion-summary-card {
+  display: grid;
+  justify-items: start;
+  gap: .25rem;
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #f8faff;
+}
+
+.reversion-summary-card > .material-symbols-outlined { font-size: 1.1rem; }
+.reversion-summary-card strong { font: 700 1.45rem/1.2 "JetBrains Mono", monospace; }
+.reversion-summary-card > span:not(.material-symbols-outlined) { color: #26364e; font-size: .72rem; font-weight: 700; }
+.reversion-summary-card small { color: #68758a; font-size: .64rem; line-height: 1.35; }
+.reversion-summary-card.is-delete { border-color: #f1d2d0; background: #fff7f6; }
+.reversion-summary-card.is-delete > .material-symbols-outlined,
+.reversion-summary-card.is-delete strong { color: #a52a2a; }
+.reversion-summary-card.is-restore { border-color: #d6e5fa; background: #f4f8ff; }
+.reversion-summary-card.is-restore > .material-symbols-outlined,
+.reversion-summary-card.is-restore strong { color: #0058be; }
+.reversion-summary-card.is-keep { border-color: #cfe8e1; background: #f2faf7; }
+.reversion-summary-card.is-keep > .material-symbols-outlined,
+.reversion-summary-card.is-keep strong { color: #08745f; }
+
+.reversion-details {
+  margin-top: .9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .7rem;
+  background: #fff;
+}
+
+.reversion-details > summary {
+  padding: .7rem .85rem;
+  color: #26364e;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reversion-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .6rem;
+  padding: 0 .75rem .75rem;
+}
+
+.reversion-details-grid section { min-width: 0; }
+.reversion-details-grid h3 { margin: 0 0 .35rem; color: #68758a; font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; }
+.reversion-count-list { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.reversion-count-list li { display: flex; justify-content: space-between; gap: .5rem; color: #45474c; font-size: .66rem; }
+.reversion-count-list li span { overflow-wrap: anywhere; text-transform: capitalize; }
+.reversion-count-list li strong { color: #26364e; font-family: "JetBrains Mono", monospace; }
+.reversion-no-details { margin: 0; color: #68758a; font-size: .64rem; line-height: 1.4; }
+
+.reversion-warning {
+  display: flex;
+  gap: .6rem;
+  margin-top: .8rem;
+  padding: .7rem .8rem;
+  border: 1px solid #f1d598;
+  border-radius: .65rem;
+  color: #654b14;
+  background: #fff9e9;
+  font-size: .68rem;
+}
+
+.reversion-warning[hidden] { display: none; }
+.reversion-warning > .material-symbols-outlined { flex: 0 0 auto; font-size: 1.1rem; }
+.reversion-warning ul { display: grid; gap: .2rem; margin: .25rem 0 0; padding-left: 1rem; }
+.reversion-dialog-note { margin: .85rem 0 0; color: #68758a; font-size: .66rem; line-height: 1.45; }
+
+.reversion-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .6rem;
+  margin-top: 1.1rem;
+  padding-top: .85rem;
+  border-top: 1px solid #e8edf5;
+}
+
+.reversion-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 2.55rem;
+  border: 0;
+  border-radius: .55rem;
+  padding: .65rem .95rem;
+  font: 700 .72rem Inter, sans-serif;
+  cursor: pointer;
+}
+
+.reversion-button.secondary { color: #26364e; background: #eff4ff; }
+.reversion-button.secondary:hover { background: #dbe5f3; }
+.reversion-button.danger { color: #fff; background: #a52a2a; }
+.reversion-button.danger:hover { background: #842020; }
+.reversion-button:focus-visible,
+.reversion-dialog-close:focus-visible { outline: 3px solid rgba(0, 88, 190, .35); outline-offset: 2px; }
+.reversion-button .material-symbols-outlined { font-size: 1rem; }
+
+@keyframes reversion-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 620px) {
+  .reversion-summary { grid-template-columns: 1fr; }
+  .reversion-summary-card { grid-template-columns: auto 1fr; align-items: center; }
+  .reversion-summary-card strong { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+  .reversion-summary-card > span:not(.material-symbols-outlined),
+  .reversion-summary-card small { grid-column: 1; }
+  .reversion-details-grid { grid-template-columns: 1fr; }
+  .reversion-dialog-actions { flex-direction: column-reverse; }
+  .reversion-button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reversion-dialog[open] { animation: none; }
+}
 
 .eliminacion-progreso {
   position: fixed;

@@ -244,7 +244,8 @@ Para ambos endpoints, los errores de recurso inexistente o cuerpo vacío son:
 | `POST /api/estudiantes/cargar-excel` | `multipart/form-data`, campo `archivo`, `.xlsx` o `.xls` | Reporte de calidad, vista previa, inconsistencias e `id_carga`; no persiste filas finales. |
 | `POST /api/estudiantes/confirmar-carga` | Sin cuerpo | Persiste la carga analizada o devuelve `409` si no existe una carga pendiente. Se puede identificar la carga cuando la barra de espera esté al 100%. |
 | `GET /api/cargas` | `limite` entero positivo | Lista de historial. |
-| `DELETE /api/cargas/{id_carga}` | ID en URL | Revierte una carga; conserva y advierte sobre registros que aún tienen referencias activas. |
+| `GET /api/cargas/{id_carga}/previsualizacion` | ID en URL | Conteos de registros que se eliminarían, restaurarían o conservarían; no cambia datos. |
+| `DELETE /api/cargas/{id_carga}` | ID en URL | Revierte una carga y devuelve los conteos de la operación. Puede terminar como reversión parcial. |
 
 Ejemplo de carga:
 
@@ -319,25 +320,57 @@ Errores de carga:
 }]
 ```
 
-`DELETE /api/cargas/{id_carga}` devuelve un objeto de operación:
+`GET /api/cargas/{id_carga}/previsualizacion` devuelve:
 
 ```json
-// Response 200
-{"estado":"Eliminado","id":1,"advertencias":[]}
+{
+  "id":1,
+  "nombre":"estudiantes.xlsx",
+  "resumen":{
+    "eliminar":{"estudiante":2,"ingreso":2},
+    "restaurar":{"matricula":1},
+    "conservar":{"estudiante":1},
+    "totalEliminar":4,
+    "totalRestaurar":1,
+    "totalConservar":1
+  },
+  "advertencias":["estudiante: se conservarán 1 registro(s) porque aún tienen registros relacionados."]
+}
+```
+
+La previsualización no reserva los registros; el servidor vuelve a calcular el plan al confirmar la reversión.
+
+`DELETE /api/cargas/{id_carga}` devuelve el estado final:
+
+```json
+// Response 200: reversión completa o parcial
+{
+  "estado":"Revertida parcialmente",
+  "id":1,
+  "resumen":{
+    "eliminar":{"ingreso":2},
+    "restaurar":{"matricula":1},
+    "conservar":{"estudiante":1},
+    "totalEliminar":2,
+    "totalRestaurar":1,
+    "totalConservar":1
+  },
+  "advertencias":["estudiante: se conservarán 1 registro(s) porque aún tienen registros relacionados."]
+}
 ```
 
 ```json
 // Response 404/409
 {"error":"La carga no existe."}
-{"error":"La carga ya fue eliminada."}
+{"error":"La carga ya fue revertida o descartada."}
 ```
 
 ## Dashboard e indicadores
 
 | Método y URL | Parámetros | Resultado |
 |---|---|---|
-| `GET /api/dashboard/resumen` | — | Periodos, archivos del día, validados, observaciones, procesados e inconsistencias. |
-| `GET /api/indicadores/resumen` | `facultad`, `periodo` | KPIs y distribuciones por facultad, periodo y beca. |
+| `GET /api/dashboard/resumen` | — | Periodos, archivos del día, validados, observaciones, total actual de estudiantes e inconsistencias. |
+| `GET /api/indicadores/resumen` | `facultad`, `periodo` | KPIs, distribuciones y cobertura general de estudiantes con/sin periodo de ingreso utilizable. |
 | `GET /api/indicadores/tabla` | `tipo`, `dimension`, `metrica`, filtros de indicadores, `columnas` para detalle | Filas agregadas o detalle. Dimensiones: `facultad`, `programa`, `carrera`, `genero`, `beca`, `periodo`; métricas: `total`, `participacion`. |
 | `GET /api/indicadores/exportar` | Los mismos filtros | Descarga `.xlsx`; `tipo=detalle` permite columnas válidas del código. |
 
@@ -346,6 +379,17 @@ Ejemplo:
 ```json
 {"dimension":"facultad","metrica":"total","total":10,
  "filas":[{"nombre":"Facultad ejemplo","total":10,"participacion":100.0}]}
+```
+
+`GET /api/indicadores/resumen` incluye cobertura general, independiente de los filtros actuales:
+
+```json
+{
+  "cobertura":{
+    "estudiantesTotal":828,
+    "sinPeriodoValido":88
+  }
+}
 ```
 
 `GET /api/dashboard/resumen`:
