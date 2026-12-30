@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>DATAUNMSM · Indicadores y Reportes</title>
+  <title>DATAUNMSM · Análisis y estadísticas</title>
   <base href="../../../"/>
   <script src="frontend/js/base-path.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="frontend/css/styles.css"/>
   <link rel="stylesheet" href="frontend/css/components.css"/>
   <link rel="stylesheet" href="frontend/css/indicadores.css"/>
+  <link rel="stylesheet" href="frontend/css/analisis.css"/>
 </head>
 <body class="indicadores-page bg-background font-body-md text-body-md text-on-surface antialiased">
   <div id="sidebar"></div>
@@ -20,80 +21,186 @@
     <div id="header"></div>
     <main class="indicadores-main">
       <div class="indicadores-heading">
-        <div><span class="eyebrow">Análisis institucional</span><h1>Indicadores y reportes</h1><p>Consolidados y métricas calculados con los registros cargados.</p></div>
-        <button id="actualizar-indicadores" class="indicator-button" type="button">
-            <img src="frontend/assets/icons/Actualizar.png"
-                alt="" class="icono-indicador">
-            Actualizar indicadores
-        </button>
+        <div><span class="eyebrow">Datos institucionales en PostgreSQL</span><h1>Análisis y estadísticas</h1><p>Explora indicadores, genera tablas, compara variables y conserva tus análisis.</p></div>
       </div>
-      <nav class="indicator-tabs" aria-label="Módulos">
-        <button class="indicator-tab is-active" data-modulo="estudiantes" type="button"><img src="frontend/assets/icons/Estudiante.png" alt="" class="icono-modulo"> Estudiantes <strong id="modulo-estudiantes">0</strong></button>
-        <button class="indicator-tab" data-modulo="docentes" type="button"><img src="frontend/assets/icons/Docente.png" alt="" class="icono-modulo"> Docentes <strong id="modulo-docentes">0</strong></button>
-        <button class="indicator-tab" data-modulo="administrativos" type="button"><img src="frontend/assets/icons/Administrativo.png" alt="" class="icono-modulo"> Personal administrativo <strong id="modulo-administrativos">0</strong></button>
-        <button class="indicator-tab" data-modulo="egresados_titulados" type="button"><img src="frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Egresados <strong id="modulo-egresados_titulados">0</strong></button>
-        <button class="indicator-tab" data-modulo="graduados_titulados" type="button"><img src="frontend/assets/icons/Egresado_titulado.png" alt="" class="icono-modulo"> Graduados y titulados <strong id="modulo-graduados_titulados">0</strong></button>
+      <nav class="analysis-tabs" aria-label="Submódulos de análisis">
+        <button class="analysis-tab is-active" data-analysis-tab="institucional" type="button"><span class="material-symbols-outlined" aria-hidden="true">monitoring</span> Análisis institucional</button>
+        <button class="analysis-tab" data-analysis-tab="tablas" type="button"><span class="material-symbols-outlined" aria-hidden="true">table_chart</span> Tablas estadísticas</button>
+        <button class="analysis-tab" data-analysis-tab="graficos" type="button"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span> Gráficos y cruces</button>
+        <button class="analysis-tab" data-analysis-tab="reportes" type="button"><span class="material-symbols-outlined" aria-hidden="true">description</span> Reportes generados</button>
       </nav>
-      <section class="indicator-filters">
-        <label>Nivel académico<select id="filtro-nivel-academico"><option value="">Todos</option><option value="pregrado">Pregrado</option><option value="posgrado">Posgrado</option></select></label>
-        <label id="filtro-posgrado-wrap" hidden>Grado<select id="filtro-posgrado"><option value="">Maestría y Doctorado</option><option value="maestria">Maestría</option><option value="doctorado">Doctorado</option></select></label>
-        <label>Facultad<select id="filtro-facultad" required><option value="">Seleccione una facultad</option></select></label>
-        <label>Carrera o programa<select id="filtro-programa"><option value="">Todas las carreras y programas</option></select></label>
-        <label>Carrera / especialidad<select id="filtro-carrera"><option value="">Todas las carreras</option></select></label>
-        <label>Periodo de ingreso<select id="filtro-periodo"><option value="">Todos los periodos</option></select></label>
-        <label>Año desde<select id="filtro-anio-desde"><option value="">—</option></select></label>
-        <label>Año hasta<select id="filtro-anio-hasta"><option value="">—</option></select></label>
-        <button id="limpiar-indicadores" class="indicator-button secondary" type="button">Limpiar filtros</button>
-      </section>
-      <section class="kpi-grid">
-        <article class="kpi-card">
-          <span>Estudiantes analizados</span>
-          <img src="frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
-          <strong id="kpi-estudiantes">0</strong>
-          <small>Estudiantes que cumplen los filtros aplicados</small>
-        </article>
-        <article class="kpi-card">
-          <span>Programas académicos</span>
-          <img src="frontend/assets/icons/Registros.png" alt="" class="kpi-icon">
-          <strong id="kpi-ingresos">0</strong>
-          <small>Programas con estudiantes</small>
-        </article>
-        <article class="kpi-card">
-          <span>Matrículas</span>
-          <img src="frontend/assets/icons/Calendario.png" alt="" class="kpi-icon">
-          <strong id="kpi-matriculas">0</strong>
-          <small>Periodos matriculados</small>
-        </article>
-        <article class="kpi-card">
-          <span>Facultades</span>
-          <img src="frontend/assets/icons/Exito.png" alt="" class="kpi-icon">
-          <strong id="kpi-facultades">0</strong>
-          <small>Con estudiantes registrados</small>
-        </article>
-        <article class="kpi-card gender-kpi">
-          <span>Distribución por género</span>
-          <img src="frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
-          <div id="genero-list" class="gender-list"></div>
-        </article>
-      </section>
-      <p id="cobertura-indicadores" class="indicator-coverage-note" role="status"></p>
-      <section class="indicator-grid">
-        <article class="indicator-card distribution-card"><div class="card-heading"><div><h2 id="distribucion-titulo">Estudiantes por facultad</h2><p id="distribucion-subtitulo">Distribución de estudiantes registrados por facultad.</p></div></div><div id="facultades-chart" class="faculty-tree"></div></article>
-        <article class="indicator-card wide period-analysis-card">
-          <div class="card-heading">
-            <div>
-              <h2>Evolución de ingresos por periodo</h2>
-              <p>Comparación histórica de cohortes de ingreso.</p>
+      <div class="analysis-panel is-active" data-analysis-panel="institucional">
+        <header class="institutional-title">
+          <span class="institutional-title-icon material-symbols-outlined" aria-hidden="true">bar_chart</span>
+          <div><h2>Análisis institucional</h2><p>Indicadores oficiales y consolidados de la universidad.</p></div>
+        </header>
+        <section class="indicator-filters institutional-filters" aria-label="Filtros del análisis institucional">
+          <label>Facultad<select id="filtro-facultad"><option value="">Todas</option></select></label>
+          <label>Programa<select id="filtro-programa"><option value="">Todos</option></select></label>
+          <label>Periodo<select id="filtro-periodo"><option value="">Todos</option></select></label>
+          <label>Año<select id="filtro-anio-hasta"><option value="">Todos</option></select></label>
+          <div class="institutional-filter-actions">
+            <button id="limpiar-indicadores" class="indicator-button secondary" type="button">Limpiar</button>
+            <button id="actualizar-indicadores" class="indicator-button" type="button"><span class="material-symbols-outlined" aria-hidden="true">filter_alt</span> Aplicar filtros</button>
+          </div>
+          <div class="institutional-legacy-filters" hidden>
+            <label>Nivel académico<select id="filtro-nivel-academico"><option value="">Todos</option><option value="pregrado">Pregrado</option><option value="posgrado">Posgrado</option></select></label>
+            <label id="filtro-posgrado-wrap" hidden>Grado<select id="filtro-posgrado"><option value="">Maestría y Doctorado</option><option value="maestria">Maestría</option><option value="doctorado">Doctorado</option></select></label>
+            <label>Carrera / especialidad<select id="filtro-carrera"><option value="">Todas las carreras</option></select></label>
+            <label>Año desde<select id="filtro-anio-desde"><option value="">Todos</option></select></label>
+          </div>
+        </section>
+        <section class="institutional-kpi-carousel" aria-label="Indicadores generales">
+
+            <div class="kpi-carousel-header">
+                <div>
+                    <h2>Indicadores institucionales</h2>
+                    <p>Resumen de cantidades de la universidad.</p>
+                </div>
+
+                <div class="kpi-carousel-controls">
+                    <button type="button" id="kpi-prev" aria-label="Anterior">
+                        <span class="material-symbols-outlined">chevron_left</span>
+                    </button>
+                    <button type="button" id="kpi-next" aria-label="Siguiente">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
+                </div>
             </div>
-          </div>
 
-          <div class="period-analysis-layout">
-            <div id="periodos-selector" class="period-selector" hidden></div>
+            <div class="kpi-carousel-viewport">
+                <div class="kpi-carousel-track" id="kpi-carousel-track">
 
-            <div id="periodos-chart" class="bars compact"></div>
+                    <article class="kpi-card kpi-students">
+                        <img src="frontend/assets/icons/Estudiante.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Total de estudiantes</span>
+                            <strong id="kpi-estudiantes">0</strong>
+                            <small>Estudiantes registrados</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-docentes">
+                        <img src="frontend/assets/icons/Docente.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Docentes</span>
+                            <strong id="kpi-docentes">0</strong>
+                            <small>Docentes registrados</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-administrativos">
+                        <img src="frontend/assets/icons/Administrativo.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Administrativos</span>
+                            <strong id="kpi-administrativos">0</strong>
+                            <small>Personal administrativo</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-graduados">
+                        <img src="frontend/assets/icons/Egresado_titulado.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Graduados y titulados</span>
+                            <strong id="kpi-graduados-titulados">0</strong>
+                            <small>Graduados y titulados registrados</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-programs">
+                        <img src="frontend/assets/icons/Registros.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Programas académicos</span>
+                            <strong id="kpi-ingresos">0</strong>
+                            <small>Programas registrados</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-enrollments">
+                        <img src="frontend/assets/icons/Calendario.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Matrículas</span>
+                            <strong id="kpi-matriculas">0</strong>
+                            <small>Matrículas registradas</small>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card kpi-faculties">
+                        <img src="frontend/assets/icons/Exito.png" alt="" class="kpi-icon">
+                        <div class="kpi-content">
+                            <span>Facultades</span>
+                            <strong id="kpi-facultades">0</strong>
+                            <small>Facultades registradas</small>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+
+            <div class="kpi-carousel-dots" id="kpi-carousel-dots"></div>
+
+        </section>
+        <section class="indicator-grid institutional-charts">
+          <article class="indicator-card gender-distribution-card">
+            <div class="card-heading"><div><h2>Distribución por género</h2><p>Estudiantes según los filtros aplicados.</p></div></div>
+            <div id="genero-list" class="gender-list"></div>
+          </article>
+          <article class="indicator-card distribution-card">
+            <div class="card-heading">
+              <div><h2 id="distribucion-titulo">Estudiantes por facultad</h2><p id="distribucion-subtitulo">Distribución de estudiantes registrados por facultad.</p></div>
+              <button class="institutional-detail-button" type="button" data-analysis-tab="tablas">Ver detalle <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+            </div>
+            <div id="facultades-chart" class="faculty-tree"></div>
+          </article>
+          <article class="indicator-card wide period-analysis-card">
+            <div class="card-heading"><div><h2>Evolución histórica de ingresantes</h2><p>Ingresantes por año, según los filtros seleccionados.</p></div></div>
+            <div class="period-analysis-layout">
+              <div id="periodos-selector" class="period-selector" hidden></div>
+              <div id="periodos-chart" class="bars compact"></div>
+            </div>
+          </article>
+        </section>
+        <p id="cobertura-indicadores" class="indicator-coverage-note" role="status"></p>
+      </div>
+      <section class="analysis-panel" data-analysis-panel="tablas" hidden>
+        <div class="analysis-builder-card">
+          <div class="analysis-section-heading"><div><span class="material-symbols-outlined" aria-hidden="true">table_chart</span><div><h2>Constructor de tablas estadísticas</h2><p>Frecuencias y medidas descriptivas sobre estudiantes únicos, con datos de la última matrícula registrada.</p></div></div><span id="tabla-total-registros" class="analysis-status">Datos reales</span></div>
+          <div class="analysis-config-grid">
+            <label>Filas<select id="tabla-fila"></select></label>
+            <label>Columnas / cruce<select id="tabla-columna"><option value="">Sin cruce</option></select></label>
+            <label>Métrica<select id="tabla-metrica"></select></label>
+            <label>Variable numérica<select id="tabla-variable"></select></label>
+            <label>Facultad<select id="tabla-facultad"><option value="">Todas</option></select></label>
+            <label>Programa<select id="tabla-programa"><option value="">Todos</option></select></label>
+            <label>Género<select id="tabla-genero"><option value="">Todos</option></select></label>
+            <label>Periodo académico<select id="tabla-periodo"><option value="">Todos</option></select></label>
+            <label>Nivel<select id="tabla-nivel"><option value="">Todos</option></select></label>
+            <div class="analysis-actions"><button id="generar-tabla-estadistica" class="indicator-button" type="button"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Generar tabla</button><button class="indicator-button secondary" type="button" data-guardar-analisis>Guardar análisis</button></div>
           </div>
-        </article>
+          <div id="tabla-estadistica-mensaje" class="analysis-message" role="status" aria-live="polite"></div>
+          <div id="tabla-estadistica-resultado" class="analysis-result"></div>
+          <div id="tabla-recomendaciones" class="analysis-recommendations"></div>
+        </div>
       </section>
+      <section class="analysis-panel" data-analysis-panel="graficos" hidden>
+        <div class="analysis-builder-card">
+          <div class="analysis-section-heading"><div><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span><div><h2>Gráficos y cruces de variables</h2><p>Compara categorías por facultad, programa, género y periodo, usando la información cargada.</p></div></div></div>
+          <div class="analysis-config-grid">
+            <label>Variable principal<select id="grafico-fila"></select></label>
+            <label>Comparar por<select id="grafico-columna"><option value="">Sin comparación</option></select></label>
+            <label>Tipo de gráfico<select id="grafico-tipo"><option value="barras">Barras</option><option value="lineas">Líneas</option><option value="circular">Circular</option></select></label>
+            <label>Facultad<select id="grafico-facultad"><option value="">Todas</option></select></label>
+            <label>Programa<select id="grafico-programa"><option value="">Todos</option></select></label>
+            <label>Género<select id="grafico-genero"><option value="">Todos</option></select></label>
+            <label>Periodo académico<select id="grafico-periodo"><option value="">Todos</option></select></label>
+            <label>Nivel<select id="grafico-nivel"><option value="">Todos</option></select></label>
+            <div class="analysis-actions"><button id="generar-grafico-estadistico" class="indicator-button" type="button"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Generar gráfico</button><button class="indicator-button secondary" type="button" data-guardar-analisis>Guardar análisis</button></div>
+          </div>
+          <div id="grafico-estadistico-mensaje" class="analysis-message" role="status" aria-live="polite"></div>
+          <div id="grafico-estadistico-contenedor" class="analysis-chart-wrap" hidden><canvas id="grafico-estadistico" aria-label="Gráfico estadístico"></canvas><div class="analysis-chart-actions"><button id="descargar-grafico-estadistico" class="indicator-button secondary" type="button">Descargar PNG</button></div></div>
+          <div id="grafico-estadistico-tabla" class="analysis-result"></div>
+        </div>
+        <div class="analysis-builder-card legacy-builder" hidden>
       <section class="builder-card">
         <div class="card-heading builder-main-heading">
           <div>
@@ -183,11 +290,58 @@
               <p>Selecciona las dimensiones y filtros de la izquierda para consultar los datos.</p>
             </div>
           </section>
+            </div>
+          </section>
+          </div>
+        </section>
+      <section class="analysis-panel" data-analysis-panel="reportes" hidden>
+        <div class="analysis-reports-page">
+          <header class="reports-page-heading">
+            <div class="reports-heading-title">
+              <span class="reports-heading-icon material-symbols-outlined" aria-hidden="true">description</span>
+              <div><h2>Reportes generados</h2><p>Consulta, organiza y exporta los análisis guardados en PostgreSQL.</p></div>
+            </div>
+            <button id="nuevo-reporte-analisis" class="indicator-button" type="button"><span class="material-symbols-outlined" aria-hidden="true">add</span> Nuevo reporte</button>
+          </header>
+          <div class="reports-toolbar" aria-label="Buscar y filtrar reportes">
+            <label class="reports-search"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="reportes-buscar" type="search" placeholder="Buscar por nombre o configuración" autocomplete="off"/></label>
+            <label>Desde<input id="reportes-fecha-desde" type="date"/></label>
+            <label>Hasta<input id="reportes-fecha-hasta" type="date"/></label>
+            <label>Tipo<select id="reportes-filtro-tipo"><option value="">Todos los tipos</option><option value="tabla">Tabla</option><option value="grafico">Gráfico</option><option value="resumen">Resumen</option></select></label>
+            <button id="actualizar-reportes-analisis" class="indicator-button secondary reports-refresh" type="button" aria-label="Actualizar reportes"><span class="material-symbols-outlined" aria-hidden="true">refresh</span></button>
+          </div>
+          <div id="reportes-analisis-mensaje" class="analysis-message" role="status" aria-live="polite"></div>
+          <section class="reports-library">
+            <header class="reports-library-heading">
+              <h3><span class="material-symbols-outlined" aria-hidden="true">auto_awesome_mosaic</span> Reportes guardados <span id="reportes-count" class="reports-count">0</span></h3>
+              <div class="reports-library-controls">
+                <label>Ordenar<select id="reportes-orden"><option value="recientes">Más recientes</option><option value="antiguos">Más antiguos</option><option value="nombre">Nombre A-Z</option></select></label>
+                <div class="reports-view-toggle" role="group" aria-label="Diseño de reportes">
+                  <button type="button" data-report-layout="grid" aria-label="Vista de tarjetas" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true">grid_view</span></button>
+                  <button type="button" data-report-layout="list" aria-label="Vista de lista" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">view_list</span></button>
+                </div>
+              </div>
+            </header>
+            <div id="lista-reportes-analisis" class="analysis-reports"></div>
+          </section>
+          <div class="reports-lower-grid">
+            <section class="reports-history-card">
+              <h3><span class="material-symbols-outlined" aria-hidden="true">history</span> Actividad reciente</h3>
+              <div id="reportes-historial" class="reports-history-table"></div>
+            </section>
+            <section class="reports-formats-card">
+              <h3><span class="material-symbols-outlined" aria-hidden="true">download</span> Exportación disponible</h3>
+              <p>Descarga los resultados guardados en un formato compatible con hojas de cálculo.</p>
+              <div class="reports-format-link">
+                <span class="material-symbols-outlined" aria-hidden="true">table_view</span><strong>Excel</strong><small>Libro de cálculo · .xlsx</small>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
     </main>
     <div id="footer"></div>
   </div>
-  <script src="frontend/js/api.js"></script><script src="frontend/js/app.js"></script><script src="frontend/js/indicadores.js"></script>
+  <script src="frontend/js/api.js"></script><script src="frontend/js/app.js"></script><script src="frontend/js/indicadores.js"></script><script src="frontend/js/analisis.js"></script>
 </body>
 </html>

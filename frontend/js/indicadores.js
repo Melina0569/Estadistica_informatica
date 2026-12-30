@@ -268,12 +268,12 @@ function dibujarSeriesSeleccionadas(seriesOrdenadas, anios) {
 
   contenedor.innerHTML = `
     <div class="period-chart-topline">
-      <div><strong>Evolución histórica</strong><span>${seleccionadas.length} facultad${seleccionadas.length === 1 ? "" : "es"} seleccionada${seleccionadas.length === 1 ? "" : "s"}</span></div>
-      <span class="period-chart-unit">Ingresantes por año</span>
+      <div><strong>Evolución histórica de ingresantes</strong><span>Estudiantes únicos por año</span></div>
+      <span class="period-chart-unit">Ingresantes</span>
     </div>
     <div class="period-chart-canvas">
       <svg class="period-line" viewBox="0 0 ${width} ${height}" role="img"
-        aria-label="Evolución histórica de ingresos por facultad">
+        aria-label="Evolución histórica anual de estudiantes ingresantes">
         ${[0, 1, 2, 3, 4].map((tick) => {
           const value = maxValue * tick / 4;
           const yy = y(value);
@@ -324,6 +324,25 @@ function dibujarSeriesSeleccionadas(seriesOrdenadas, anios) {
         <span><i style="background:${colors[index % colors.length]}"></i>${escaparIndicador(linea.nombre)}</span>
       `).join("")}
     </div>`;
+}
+
+function pintarEvolucionIngresantes(anios, evolucion) {
+  const selector = indicador$("periodos-selector");
+  selector.hidden = true;
+  selector.innerHTML = "";
+  if (!evolucion.length) {
+    indicador$("periodos-chart").innerHTML =
+      '<p class="distribution-empty">No hay datos históricos para los filtros seleccionados.</p>';
+    return;
+  }
+  seriesPeriodoSeleccionadas = ["Ingresantes"];
+  dibujarSeriesSeleccionadas([{
+    nombre: "Ingresantes",
+    puntos: evolucion.map((fila) => ({
+      periodo: fila.anio,
+      total: Number(fila.total),
+    })),
+  }], anios);
 }
 
 function filasSeleccionadas() {
@@ -769,7 +788,10 @@ function pintarIndicadores(datos) {
     if (nodo) nodo.textContent = formatoNumero(total);
   });
   pintarDistribucion(datos);
-  pintarSeriesPeriodos(datos.series_periodo || [], datos.anios_grafico || anios);
+  pintarEvolucionIngresantes(
+    datos.anios_grafico || anios,
+    datos.evolucion_ingresantes || [],
+  );
   const totalGeneros = (datos.por_genero || []).reduce(
     (total, fila) => total + Number(fila.total || 0),
     0,
@@ -785,6 +807,8 @@ function pintarIndicadores(datos) {
     acumuladoGenero += porcentaje;
     return {
       ...fila,
+      nombre: fila.nombre === "M" ? "Masculino"
+        : fila.nombre === "F" ? "Femenino" : fila.nombre,
       porcentaje,
       color: coloresGenero[indice % coloresGenero.length],
       inicio,
@@ -812,7 +836,9 @@ function pintarIndicadores(datos) {
       </div>
     </div>
   `;
-  generarTabla({ desplazar: false });
+  if (!indicador$("builder-dimension")?.closest(".legacy-builder")?.hidden) {
+    generarTabla({ desplazar: false });
+  }
 }
 
 async function cargarIndicadores() {
@@ -878,15 +904,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       indicador$("filtro-programa").value = "";
       indicador$("filtro-carrera").value = "";
       actualizarFiltrosResumen();
-      cargarIndicadores();
     });
     indicador$("filtro-programa").addEventListener("change", () => {
       indicador$("filtro-carrera").value = "";
       actualizarFiltrosResumen();
-      cargarIndicadores();
     });
-    indicador$("filtro-carrera").addEventListener("change", cargarIndicadores);
-    indicador$("filtro-periodo").addEventListener("change", cargarIndicadores);
     ["filtro-anio-desde", "filtro-anio-hasta"].forEach((id) => {
       indicador$(id).addEventListener("change", () => {
         const desde = indicador$("filtro-anio-desde").value;
@@ -894,15 +916,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (desde && hasta && desde > hasta) {
           indicador$("filtro-anio-hasta").value = desde;
         }
-        cargarIndicadores();
       });
-    });
-    indicador$("filtro-posgrado").addEventListener("change", cargarIndicadores);
-    indicador$("filtro-nivel-academico").addEventListener("change", () => {
-      const esPosgrado = indicador$("filtro-nivel-academico").value === "posgrado";
-      indicador$("filtro-posgrado-wrap").hidden = !esPosgrado;
-      if (!esPosgrado) indicador$("filtro-posgrado").value = "";
-      cargarIndicadores();
     });
     indicador$("builder-dimension").addEventListener("change", generarTabla);
     indicador$("builder-metrica").addEventListener("change", generarTabla);

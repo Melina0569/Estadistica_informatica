@@ -370,9 +370,47 @@ La previsualización no reserva los registros; el servidor vuelve a calcular el 
 | Método y URL | Parámetros | Resultado |
 |---|---|---|
 | `GET /api/dashboard/resumen` | — | Periodos, archivos del día, validados, observaciones, total actual de estudiantes e inconsistencias. |
-| `GET /api/indicadores/resumen` | `facultad`, `periodo` | KPIs, distribuciones y cobertura general de estudiantes con/sin periodo de ingreso utilizable. |
+| `GET /api/indicadores/resumen` | `facultad`, `periodo`, nivel y rango de año | KPIs, distribuciones, cobertura y conteos de ingresantes únicos por año para la evolución histórica. |
 | `GET /api/indicadores/tabla` | `tipo`, `dimension`, `metrica`, filtros de indicadores, `columnas` para detalle | Filas agregadas o detalle. Dimensiones: `facultad`, `programa`, `carrera`, `genero`, `beca`, `periodo`; métricas: `total`, `participacion`. |
 | `GET /api/indicadores/exportar` | Los mismos filtros | Descarga `.xlsx`; `tipo=detalle` permite columnas válidas del código. |
+| `GET /api/analisis/opciones` | — | Dimensiones, métricas, variables numéricas y categorías existentes para filtros. |
+| `POST /api/analisis/tabla` | JSON con `fila`, `columna` opcional, `metrica`, `variable` y `filtros` | Tabla de frecuencia, porcentaje, cruce o estadístico descriptivo. |
+| `GET /api/analisis/reportes` | — | Hasta 200 reportes guardados, ordenados por última actualización. |
+| `POST /api/analisis/reportes` | `{nombre,tipo,configuracion}` | Calcula de nuevo y persiste el análisis y su resultado (`201`). |
+| `GET /api/analisis/reportes/{id}` | — | Configuración y resultado guardado; `404` si no existe. |
+| `PATCH /api/analisis/reportes/{id}` | `{nombre}` | Renombra el reporte guardado. |
+| `DELETE /api/analisis/reportes/{id}` | — | Elimina el reporte. |
+| `GET /api/analisis/reportes/{id}/exportar?formato=xlsx` | ID de reporte | Exporta las filas y metadatos a Excel. |
+
+El constructor estadístico trabaja con una fila por estudiante: para los análisis
+usa el ingreso más reciente y su matrícula más reciente, evitando que el número
+de matrículas o ingresos multiplique los conteos. Las dimensiones y métricas
+son allowlists; los filtros admitidos son `facultad`, `programa`, `genero`,
+`periodo`, `periodo_ingreso` y `nivel`. `periodo` corresponde al periodo de la
+última matrícula. El resultado tiene un límite de 500 000 estudiantes y solicita
+filtros más específicos cuando lo supera.
+
+Ejemplo de tabla cruzada:
+
+```json
+{
+  "fila": "facultad",
+  "columna": "genero",
+  "metrica": "frecuencia",
+  "filtros": {"periodo": "20242"}
+}
+```
+
+Métricas permitidas: `frecuencia`, `porcentaje`, `suma`, `promedio`,
+`mediana`, `minimo` y `maximo`. Las últimas cinco requieren `variable`:
+`promedio_pond`, `ciclo`, `creditos_acum_total` o `ranking`. El porcentaje en
+un cruce se expresa por fila; sin cruce, representa la participación sobre el
+total. Los reportes guardados conservan una instantánea del resultado y su
+configuración en PostgreSQL; el Excel puede descargarse desde el listado de
+reportes.
+
+La respuesta de indicadores incluye `evolucion_ingresantes`, una serie anual
+calculada contando estudiantes distintos por año dentro de los filtros activos.
 
 Ejemplo:
 

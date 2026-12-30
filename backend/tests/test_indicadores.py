@@ -109,6 +109,38 @@ class IndicadoresTests(unittest.TestCase):
         self.assertEqual(resultado["cobertura"]["estudiantesTotal"], 2)
         self.assertEqual(resultado["cobertura"]["sinPeriodoValido"], 1)
 
+    def test_summary_exposes_unique_historical_ingress_counts_by_year(self):
+        estudiante = Estudiante(
+            id_codigo_alumno="C0000001",
+            tipo_doc_id="DNI",
+            nombres="Estudiante",
+            sexo="F",
+            distrito_domicilio="Lima",
+        )
+        db.session.add(estudiante)
+        db.session.flush()
+        db.session.add_all([
+            Ingreso(
+                modalidad_ingreso="Regular",
+                periodo_ingreso="20231",
+                id_codigo_alumno=estudiante.id_codigo_alumno,
+            ),
+            Ingreso(
+                modalidad_ingreso="Regular",
+                periodo_ingreso="20232",
+                id_codigo_alumno=estudiante.id_codigo_alumno,
+            ),
+        ])
+        db.session.commit()
+
+        respuesta = self.app.test_client().get("/api/indicadores/resumen")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.get_json()["evolucion_ingresantes"],
+            [{"anio": "2023", "total": 1}],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

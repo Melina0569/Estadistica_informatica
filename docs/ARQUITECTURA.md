@@ -20,6 +20,7 @@ El frontend consume las rutas `/api/...` desde el origen actual mediante `fetch`
 3. `backend/models/` declara tablas y relaciones ORM.
 4. `backend/routes/estudiantes.py` procesa Excel con pandas y utiliza openpyxl para lectura/escritura auxiliar.
 5. El navegador presenta `frontend/paginas/`, reutiliza `frontend/components/` y consume `frontend/js/api.js`.
+6. El blueprint `backend/routes/analisis.py` calcula tablas estadísticas sobre estudiantes y su ingreso/matrícula más recientes; `backend/models/analisis.py` conserva reportes y resultados JSON en PostgreSQL.
 
 ## Estructura relevante
 

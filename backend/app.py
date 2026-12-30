@@ -7,6 +7,7 @@ from extensions import db
 from routes.estudiantes import estudiante_bp
 from routes.dashboard import dashboard_bp
 from routes.correcciones import correcciones_bp
+from routes.analisis import analisis_bp
 from models.historial_cargas import HistorialCarga
 
 app = Flask(__name__)
@@ -32,6 +33,7 @@ app.register_blueprint(estudiante_bp)
 # Registrar rutas del dashboard
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(correcciones_bp)
+app.register_blueprint(analisis_bp)
 
 with app.app_context():
     db.create_all()

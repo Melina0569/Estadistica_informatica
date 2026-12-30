@@ -27,6 +27,7 @@ El código usa PostgreSQL mediante `postgresql+psycopg2`, SQLAlchemy y Flask-SQL
 | `correcciones_reportes` | `id_correccion` | carga, archivo, huella, campo, valor, motivo | N:1 historial |
 | `auditoria_correcciones` | `id_auditoria` | tabla, registro, campo, anterior, nuevo, motivo, usuario, fecha | Registro independiente |
 | `documentos_pendientes` | `id_documento` | alumno, tipo, descripción, responsable, estado, fecha límite | Sin FK declarada |
+| `reportes_analisis` | `id_reporte` | nombre, tipo, configuración JSON, resultado JSON, creación y actualización | Instantánea persistida de un análisis estadístico |
 
 ```mermaid
 erDiagram

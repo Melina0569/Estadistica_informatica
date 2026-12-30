@@ -1091,6 +1091,19 @@ def obtener_indicadores():
                 func.trim(Programa.nombre_prog),
             )
         anio_ingreso = func.substr(Ingreso.periodo_ingreso, 1, 4)
+        evolucion_ingresantes_query = (
+            db.session.query(
+                anio_ingreso,
+                func.count(func.distinct(Ingreso.id_codigo_alumno)),
+            )
+            .filter(
+                Ingreso.id_ingreso.in_(ingreso_ids),
+                Ingreso.periodo_ingreso.isnot(None),
+            )
+            .group_by(anio_ingreso)
+            .order_by(anio_ingreso)
+            .all()
+        )
         serie_periodos_query = (
             db.session.query(
                 serie_grupo,
@@ -1198,6 +1211,10 @@ def obtener_indicadores():
             "por_periodo": [
                 {"nombre": periodo, "total": total}
                 for periodo, total in por_periodo
+            ],
+            "evolucion_ingresantes": [
+                {"anio": str(anio).strip(), "total": total}
+                for anio, total in evolucion_ingresantes_query
             ],
             "series_periodo": series_periodo,
             "anios": anios_disponibles,
